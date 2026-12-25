@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIANLUIGI.OS v2026 — Portfolio</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* ============ BASE / TOKENS ============ */
+:root{
+  --bg:#0a0a0f; --bg-2:#12121a; --surface:#1a1a26;
+  --violet:#8b5cf6; --violet-light:#a78bfa; --violet-deep:#7c3aed;
+  --text:#e6e6f0; --muted:#9494ad; --gold:#fbbf24; --green:#4ade80;
+  --taskbar-h:44px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'VT323',monospace; font-size:20px; line-height:1.35;
+  overflow:hidden; -webkit-font-smoothing:none;
+}
+::selection{background:var(--violet-deep);color:#fff}
+:focus-visible{outline:2px dashed var(--violet-light);outline-offset:2px}
+a{color:var(--violet-light);text-decoration:none}
+a:hover{text-decoration:underline;color:#fff}
+h1,h2,h3{font-weight:400;letter-spacing:1px}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;cursor:pointer}
+svg{display:block}
+.pix{shape-rendering:crispEdges;image-rendering:pixelated}
+
+/* ============ BOOT SCREEN ============ */
+#boot{
+  position:fixed;inset:0;z-index:9000;background:#050508;
+  padding:6vh 5vw;color:var(--violet-light);
+  text-shadow:0 0 6px rgba(139,92,246,.55);
+  font-size:20px;cursor:pointer;
+}
+#boot .bios-head{color:var(--violet);margin-bottom:22px;letter-spacing:2px}
+#boot pre{font-family:inherit;font-size:inherit;white-space:pre-wrap;min-height:1px}
+#boot .ok{color:var(--green);text-shadow:0 0 6px rgba(74,222,128,.5)}
+#boot .warn{color:var(--gold)}
+#boot .skip-hint{
+  position:fixed;bottom:24px;right:28px;color:var(--muted);
+  text-shadow:none;animation:blink 1.1s steps(2,start) infinite;
+}
+#boot .cursor::after{content:"█";animation:blink .8s steps(2,start) infinite}
+.boot-out{animation:bootFade .35s steps(4,end) forwards}
+@keyframes bootFade{to{opacity:0;visibility:hidden}}
+@keyframes blink{50%{opacity:0}}
+#boot::after{ /* subtle CRT scanlines */
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+}
+/* ============ DESKTOP & WALLPAPER ============ */
+#desktop{
+  position:fixed;inset:0 0 var(--taskbar-h) 0;
+  opacity:0;transform:translateY(14px);
+  background:var(--bg);
+}
+#desktop.desk-on{animation:deskIn .5s steps(5,end) forwards}
+@keyframes deskIn{to{opacity:1;transform:translateY(0)}}
+/* pixel-grid + star field wallpaper, low opacity */
+#desktop::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%,var(--violet-light) 50%,transparent 51%),
+    radial-gradient(1px 1px at 34% 8%,var(--muted) 50%,transparent 51%),
+    radial-gradient(2px 2px at 58% 22%,var(--violet) 50%,transparent 51%),
+    radial-gradient(1px 1px at 71% 12%,var(--violet-light) 50%,transparent 51%),
+    radial-gradient(1px 1px at 88% 28%,var(--muted) 50%,transparent 51%),
+    radial-gradient(2px 2px at 22% 34%,var(--violet-deep) 50%,transparent 51%),
+    radial-gradient(1px 1px at 47% 40%,var(--violet-light) 50%,transparent 51%),
+    radial-gradient(1px 1px at 93% 44%,var(--violet) 50%,transparent 51%),
+    repeating-linear-gradient(0deg,rgba(139,92,246,.05) 0 2px,transparent 2px 24px),
+    repeating-linear-gradient(90deg,rgba(139,92,246,.05) 0 2px,transparent 2px 24px);
+}
+/* pixel-art mountain ridge */
+#desktop::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none;opacity:.4;
+  background:
+    linear-gradient(135deg,transparent 55%,#17122b 55%) 0 100%/38% 100% no-repeat,
+    linear-gradient(225deg,transparent 58%,#17122b 58%) 30% 100%/46% 100% no-repeat,
+    linear-gradient(135deg,transparent 52%,#241a44 52%) 55% 100%/45% 82% no-repeat,
+    linear-gradient(225deg,transparent 60%,#241a44 60%) 82% 100%/40% 92% no-repeat;
+}
+.wall-text{ /* faint OS watermark */
+  position:absolute;top:14px;right:18px;text-align:right;
+  color:var(--violet-deep);opacity:.5;pointer-events:none;user-select:none;
+  font-size:18px;line-height:1.2;
+}
+.wall-text .big{font-size:34px;color:var(--violet);opacity:.6}
+
+/* ============ DESKTOP ICONS ============ */
+#icons{
+  position:absolute;top:14px;left:12px;z-index:5;
+  display:flex;flex-direction:column;gap:6px;width:96px;
+}
+.dicon{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 4px 6px;border:1px solid transparent;cursor:pointer;
+  color:var(--text);text-align:center;width:100%;
+}
+.dicon:hover{border-color:rgba(139,92,246,.4);background:rgba(139,92,246,.08)}
+.dicon .lbl{font-size:17px;letter-spacing:1px;text-shadow:0 1px 0 #000,0 0 8px rgba(0,0,0,.8)}
+.dicon svg{filter:drop-shadow(0 0 4px rgba(139,92,246,.35))}
+/* desktop footer line */
+#desk-footer{
+  position:absolute;left:14px;bottom:8px;z-index:5;
+  color:var(--muted);font-size:17px;opacity:.75;pointer-events:none;
+  text-shadow:0 1px 0 #000;
+}
+/* ============ WINDOWS ============ */
+.window{
+  position:absolute;top:0;left:0;z-index:10;
+  width:520px;max-width:calc(100vw - 16px);
+  background:var(--bg-2);
+  border:1px solid var(--violet-deep);
+  box-shadow:4px 4px 0 rgba(0,0,0,.55),0 0 0 1px #000,inset 0 0 0 1px rgba(167,139,250,.12);
+  display:flex;flex-direction:column;
+}
+.window.win-open{animation:winPop .22s steps(4,end)}
+@keyframes winPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.window.minimized{display:none}
+.titlebar{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface);border-bottom:1px solid var(--violet-deep);
+  padding:5px 6px;cursor:grab;user-select:none;touch-action:none;
+}
+.window.focused .titlebar{background:var(--violet-deep)}
+.titlebar .tb-icon{flex:0 0 auto}
+.titlebar .tb-title{
+  flex:1;font-size:19px;letter-spacing:2px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.window.focused .titlebar .tb-title{color:#fff;text-shadow:0 0 6px rgba(255,255,255,.35)}
+.tb-btn{
+  width:24px;height:22px;flex:0 0 auto;display:grid;place-items:center;
+  background:var(--bg-2);border:1px solid var(--violet-deep);
+}
+.tb-btn:hover{background:var(--violet);border-color:var(--violet-light)}
+.window:not(.focused){opacity:.92}
+.window:not(.focused) .titlebar{background:#16161f}
+.win-body{
+  padding:18px 20px;overflow-y:auto;flex:1;
+  scrollbar-width:thin;scrollbar-color:var(--violet) var(--bg);
+}
+.win-body::-webkit-scrollbar{width:8px}
+.win-body::-webkit-scrollbar-track{background:var(--bg)}
+.win-body::-webkit-scrollbar-thumb{background:var(--violet-deep);border:1px solid var(--violet)}
+.win-body::-webkit-scrollbar-thumb:hover{background:var(--violet)}
+.win-h{color:var(--violet-light);font-size:26px;margin-bottom:10px;letter-spacing:2px}
+.win-h::before{content:"> ";color:var(--green)}
+.dim{color:var(--muted)}
+.gold{color:var(--gold)}
+
+/* About dialog */
+.about-p{margin-bottom:14px;font-size:21px}
+.about-p:first-of-type::before{content:"C:\\GIANLUIGI> ";color:var(--green)}
+
+/* Timeline */
+.tl-list{list-style:none}
+.tl-item{
+  position:relative;padding:0 0 18px 26px;border-left:2px solid var(--violet-deep);
+  margin-left:8px;
+}
+.tl-item:last-child{border-left-color:transparent}
+.tl-item::before{ /* pixel node */
+  content:"";position:absolute;left:-8px;top:4px;width:12px;height:12px;
+  background:var(--violet);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--violet-deep);
+}
+.tl-years{color:var(--gold);font-size:18px;letter-spacing:2px}
+.tl-title{color:var(--violet-light);font-size:22px}
+.tl-org{color:var(--muted);font-size:18px}
+
+/* Project & game cards */
+.card{
+  background:var(--surface);border:1px solid var(--violet-deep);
+  padding:14px 16px;margin-bottom:14px;position:relative;
+}
+.card:hover{border-color:var(--violet-light);box-shadow:0 0 12px rgba(139,92,246,.25)}
+.card h3{font-size:23px;color:#fff;letter-spacing:1px}
+.card .desc{font-size:19px;margin:4px 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{
+  font-size:16px;color:var(--violet-light);border:1px solid var(--violet-deep);
+  padding:0 6px;background:rgba(139,92,246,.1);letter-spacing:1px;
+}
+.status{
+  display:inline-block;font-size:16px;letter-spacing:2px;padding:0 8px;margin-bottom:8px;
+  border:1px solid var(--gold);color:var(--gold);
+}
+.status.dev{border-color:var(--green);color:var(--green)}
+.links{display:flex;gap:14px;font-size:18px}
+.links a::before{content:"▸ ";color:var(--violet)}
+.game-card{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:start}
+.game-card .thumb{
+  width:88px;height:88px;background:#0d0b16;border:1px solid var(--violet-deep);
+  display:grid;place-items:center;
+}
+.game-card .thumb svg{width:76px;height:76px}
+
+/* Contact form */
+.cform label{display:block;color:var(--violet-light);font-size:19px;margin:12px 0 2px;letter-spacing:2px}
+.cform label::before{content:"C:\\> ";color:var(--green)}
+.cform input,.cform textarea{
+  width:100%;background:var(--bg);color:var(--text);
+  border:1px solid var(--violet-deep);font-family:inherit;font-size:20px;
+  padding:6px 10px;
+}
+.cform input:focus,.cform textarea:focus{
+  outline:none;border-color:var(--violet-light);box-shadow:0 0 8px rgba(139,92,246,.4);
+}
+.cform textarea{min-height:96px;resize:vertical}
+.btn{
+  display:inline-block;margin-top:14px;padding:6px 18px;
+  background:var(--violet-deep);color:#fff;border:1px solid var(--violet-light);
+  font-size:20px;letter-spacing:2px;cursor:pointer;
+}
+.btn:hover{background:var(--violet);box-shadow:0 0 12px rgba(139,92,246,.5)}
+.btn:active{transform:translate(1px,1px)}
+.btn.ghost{background:transparent;color:var(--violet-light)}
+.btn.ghost:hover{background:rgba(139,92,246,.15)}
+
+/* Welcome / hero window */
+.eyebrow{color:var(--green);font-size:19px;margin-bottom:6px}
+.hero-h1{
+  font-size:clamp(64px,9vw,110px);line-height:.9;color:#fff;letter-spacing:4px;
+  text-shadow:3px 3px 0 var(--violet-deep),6px 6px 0 rgba(124,58,237,.35);
+  cursor:default;width:fit-content;
+}
+.hero-role{color:var(--violet-light);font-size:21px;letter-spacing:2px;margin:10px 0 4px}
+.hero-tag{font-size:22px;margin-bottom:18px}
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap}
+/* ============ TASKBAR & START MENU ============ */
+#taskbar{
+  position:fixed;left:0;right:0;bottom:0;height:var(--taskbar-h);z-index:500;
+  display:flex;align-items:stretch;gap:6px;
+  background:var(--surface);border-top:2px solid var(--violet-deep);
+  padding:4px 8px;
+}
+#start-btn{
+  display:flex;align-items:center;gap:8px;padding:0 14px;
+  background:var(--violet-deep);border:1px solid var(--violet-light);
+  color:#fff;font-size:20px;letter-spacing:2px;
+}
+#start-btn:hover,#start-btn.on{background:var(--violet);box-shadow:0 0 10px rgba(139,92,246,.55)}
+#tb-windows{display:flex;align-items:stretch;gap:6px;flex:1;overflow:hidden}
+.tb-item{
+  display:flex;align-items:center;gap:7px;padding:0 12px;max-width:190px;
+  background:var(--bg-2);border:1px solid var(--violet-deep);color:var(--muted);
+  font-size:18px;letter-spacing:1px;white-space:nowrap;overflow:hidden;
+}
+.tb-item:hover{color:var(--text);border-color:var(--violet)}
+.tb-item.active{background:var(--surface);color:#fff;border-color:var(--violet-light)}
+.tb-item.minimized{color:var(--violet-light)}
+.tb-item.blinking{animation:tbBlink .5s steps(2,start) 6}
+@keyframes tbBlink{50%{background:var(--violet-deep);color:#fff}}
+#tb-clock{
+  display:flex;align-items:center;padding:0 12px;font-size:20px;
+  border:1px solid var(--violet-deep);background:var(--bg-2);color:var(--violet-light);
+  letter-spacing:2px;
+}
+#start-menu{
+  position:fixed;left:8px;bottom:calc(var(--taskbar-h) + 6px);z-index:600;
+  width:250px;background:var(--bg-2);border:1px solid var(--violet-deep);
+  box-shadow:6px 6px 0 rgba(0,0,0,.5);display:none;
+}
+#start-menu.on{display:block;animation:winPop .18s steps(3,end)}
+#start-menu .menu-head{
+  background:var(--violet-deep);color:#fff;padding:6px 12px;font-size:20px;letter-spacing:3px;
+  display:flex;align-items:center;gap:8px;
+}
+#start-menu ul{list-style:none;padding:6px 0}
+#start-menu button.mi{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:7px 14px;font-size:20px;letter-spacing:2px;color:var(--text);
+}
+#start-menu button.mi:hover{background:var(--violet-deep);color:#fff}
+#start-menu .sep{border-top:1px solid var(--violet-deep);margin:6px 10px}
+#start-menu .menu-foot{padding:6px 14px;color:var(--muted);font-size:16px}
+/* ============ EASTER EGGS ============ */
+/* logo / H1 hover glitch */
+.glitchable{position:relative}
+.glitchable:hover{animation:glitchShake .3s steps(2,end) 2}
+@keyframes glitchShake{
+  25%{transform:translate(-2px,1px) skewX(-3deg)}
+  50%{transform:translate(2px,-1px)}
+  75%{transform:translate(-1px,0) skewX(2deg)}
+}
+.glitchable:hover .g-slice{animation:gSlice .45s steps(3,end)}
+.g-slice{position:absolute;inset:0;pointer-events:none;opacity:0;overflow:hidden}
+.glitchable:hover .g-slice.on,.glitchable:hover .g-slice{opacity:1}
+@keyframes gSlice{
+  0%{clip-path:inset(10% 0 70% 0);transform:translateX(-4px);color:var(--gold)}
+  33%{clip-path:inset(50% 0 20% 0);transform:translateX(4px);color:var(--violet-light)}
+  66%{clip-path:inset(80% 0 5% 0);transform:translateX(-2px);color:#fff}
+  100%{clip-path:inset(0 0 100% 0);opacity:0}
+}
+/* hidden pixel cat */
+#pixel-cat{
+  position:fixed;right:26px;bottom:calc(var(--taskbar-h) + 10px);z-index:400;cursor:pointer;
+  background:none;border:none;padding:2px;line-height:0;
+}
+#pixel-cat.jump{transition:transform .18s steps(3,end);transform:translate(-24px,-10px)}
+#cat-bubble{
+  position:fixed;right:56px;bottom:calc(var(--taskbar-h) + 40px);z-index:401;display:none;
+  background:var(--surface);border:1px solid var(--violet-light);
+  padding:2px 10px;font-size:19px;color:var(--gold);white-space:nowrap;
+}
+#cat-bubble.on{display:block;animation:winPop .15s steps(2,end)}
+/* HP toast */
+#toast{
+  position:fixed;right:16px;bottom:calc(var(--taskbar-h) + 14px);z-index:800;
+  display:none;align-items:center;gap:10px;
+  background:var(--bg-2);border:1px solid var(--gold);color:var(--gold);
+  padding:8px 16px;font-size:21px;letter-spacing:2px;
+  box-shadow:4px 4px 0 rgba(0,0,0,.5);
+}
+#toast.on{display:flex;animation:toastIn .3s steps(4,end)}
+@keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+/* konami BSOD */
+#bsod{
+  position:fixed;inset:0;z-index:9500;display:none;
+  background:var(--violet-deep);color:#fff;
+  padding:8vh 8vw;font-size:22px;cursor:pointer;overflow-y:auto;
+}
+#bsod.on{display:block;animation:bsodIn .2s steps(2,end)}
+@keyframes bsodIn{from{opacity:0}to{opacity:1}}
+#bsod h2{font-size:clamp(40px,7vw,80px);letter-spacing:4px;margin-bottom:18px;color:#fff}
+#bsod pre{white-space:pre-wrap;margin:14px 0;color:#e9d5ff}
+#bsod .diag{color:#ddd6fe;margin:4px 0}
+#bsod .diag b{color:var(--gold);font-weight:400}
+#bsod .dismiss{margin-top:26px;color:#fff;animation:blink 1s steps(2,start) infinite;letter-spacing:2px}
+/* ============ RESPONSIVE & MOTION PREFS ============ */
+@media (max-width:767px){
+  body{font-size:18px}
+  #icons{
+    flex-direction:row;width:auto;left:8px;right:8px;top:8px;gap:2px;
+    justify-content:flex-start;flex-wrap:wrap;
+  }
+  .dicon{width:72px;padding:5px 2px 4px}
+  .dicon .lbl{font-size:14px}
+  .wall-text{display:none}
+  #desk-footer{font-size:14px;bottom:4px}
+  .window{
+    position:fixed !important;left:6px !important;top:52px !important;
+    width:auto !important;right:6px;
+    max-height:calc(100dvh - var(--taskbar-h) - 60px);
+  }
+  .titlebar{cursor:default}
+  .hero-h1{font-size:clamp(52px,16vw,84px)}
+  .game-card{grid-template-columns:64px 1fr}
+  .game-card .thumb{width:64px;height:64px}
+  .game-card .thumb svg{width:56px;height:56px}
+  .tb-item{max-width:110px}
+  #tb-clock{padding:0 8px;font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  #desktop{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<main id="boot" aria-label="Booting GIANLUIGI.OS">
+  <div class="bios-head">GIANLUIGI BIOS v2026.1 — PHOENIX VIOLET EDITION</div>
+  <pre id="boot-lines" class="cursor" aria-live="polite"></pre>
+  <div class="skip-hint">[ PRESS ANY KEY TO SKIP ]</div>
+</main>
+
+<div id="desktop" aria-label="GIANLUIGI.OS desktop">
+  <div class="wall-text" aria-hidden="true"><span class="big">GIANLUIGI.OS</span><br>v2026 — 640K PORTFOLIO CONVENTIONAL MEMORY<br>ENOUGH FOR ANYBODY</div>
+
+  <nav id="icons" aria-label="Desktop apps">
+    <button class="dicon" data-win="welcome" aria-label="Open WELCOME window">
+      <svg class="pix" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><g fill="#fbbf24"><rect x="7" y="2" width="2" height="3"/><rect x="5" y="5" width="6" height="2"/><rect x="3" y="7" width="10" height="2"/><rect x="5" y="9" width="6" height="2"/><rect x="7" y="11" width="2" height="3"/></g></svg>
+      <span class="lbl">WELCOME</span>
+    </button>
+    <button class="dicon" data-win="about" aria-label="Open ABOUT window">
+      <svg class="pix" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><g fill="#a78bfa"><rect x="6" y="2" width="4" height="4"/><rect x="4" y="7" width="8" height="7"/><rect x="7" y="3" width="1" height="1" fill="#0a0a0f"/><rect x="9" y="3" width="1" height="1" fill="#0a0a0f"/></g></svg>
+      <span class="lbl">ABOUT</span>
+    </button>
+    <button class="dicon" data-win="timeline" aria-label="Open TIMELINE window">
+      <svg class="pix" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><g fill="#8b5cf6"><rect x="3" y="2" width="10" height="12"/><rect x="4" y="3" width="8" height="10" fill="#0a0a0f"/><rect x="5" y="5" width="6" height="1"/><rect x="5" y="7" width="6" height="1"/><rect x="5" y="9" width="4" height="1"/><rect x="6" y="1" width="4" height="2" fill="#fbbf24"/></g></svg>
+      <span class="lbl">TIMELINE</span>
+    </button>
+    <button class="dicon" data-win="projects" aria-label="Open PROJECTS window">
+      <svg class="pix" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><g fill="#8b5cf6"><rect x="2" y="4" width="6" height="2"/><rect x="2" y="6" width="12" height="7"/><rect x="3" y="7" width="10" height="1" fill="#a78bfa"/></g></svg>
+      <span class="lbl">PROJECTS</span>
+    </button>
+    <button class="dicon" data-win="games" aria-label="Open GAMES window">
+      <svg class="pix" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><g fill="#a78bfa"><rect x="4" y="2" width="2" height="2"/><rect x="10" y="2" width="2" height="2"/><rect x="6" y="4" width="4" height="2"/><rect x="2" y="6" width="12" height="4"/><rect x="4" y="7" width="2" height="2" fill="#0a0a0f"/><rect x="10" y="7" width="2" height="2" fill="#0a0a0f"/><rect x="2" y="10" width="3" height="2"/><rect x="11" y="10" width="3" height="2"/><rect x="6" y="10" width="4" height="1"/></g></svg>
+      <span class="lbl">GAMES</span>
+    </button>
+    <button class="dicon" data-win="contact" aria-label="Open CONTACT window">
+      <svg class="pix" width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><g fill="#8b5cf6"><rect x="2" y="4" width="12" height="8"/><rect x="3" y="5" width="10" height="6" fill="#0a0a0f"/><rect x="4" y="6" width="2" height="1" fill="#a78bfa"/><rect x="6" y="7" width="4" height="1" fill="#a78bfa"/><rect x="10" y="6" width="2" height="1" fill="#a78bfa"/></g></svg>
+      <span class="lbl">CONTACT</span>
+    </button>
+  </nav>
+
+  <div id="desk-footer">© 2026 Gianluigi — built with pixels &amp; coffee</div>
+
+  <section class="window" id="win-welcome" data-title="WELCOME.EXE" role="dialog" aria-label="WELCOME — hero" style="left:340px;top:60px;width:560px">
+    <header class="titlebar">
+      <svg class="pix tb-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#fbbf24"><rect x="7" y="2" width="2" height="3"/><rect x="5" y="5" width="6" height="2"/><rect x="3" y="7" width="10" height="2"/><rect x="5" y="9" width="6" height="2"/><rect x="7" y="11" width="2" height="3"/></g></svg>
+      <span class="tb-title">WELCOME.EXE</span>
+      <button class="tb-btn" data-act="min" aria-label="Minimize WELCOME"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="5" width="6" height="2" fill="#a78bfa"/></svg></button>
+      <button class="tb-btn" data-act="close" aria-label="Close WELCOME"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><g fill="#a78bfa"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="1" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="1" y="5" width="2" height="2"/><rect x="5" y="5" width="2" height="2"/></g></svg></button>
+    </header>
+    <div class="win-body">
+      <!-- SWAP: hero content -->
+      <p class="eyebrow">&gt; BOOTING PORTFOLIO...</p>
+      <h1 class="hero-h1 glitchable"><span class="g-base">GIANLUIGI</span><span class="g-slice" aria-hidden="true">GIANLUIGI</span></h1>
+      <p class="hero-role">FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST</p>
+      <p class="hero-tag">I ship web apps and games. Sometimes both at once.</p>
+      <div class="hero-ctas">
+        <button class="btn" data-open="projects">VIEW PROJECTS</button>
+        <button class="btn ghost" data-open="contact">GET IN TOUCH</button>
+      </div>
+      <button id="pixel-heart" aria-label="A tiny pixel heart. Click it." title="??" style="position:absolute;right:10px;bottom:8px;background:none;border:none;cursor:pointer;padding:4px;line-height:0">
+        <svg class="pix" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#7c3aed"><rect x="3" y="4" width="4" height="2"/><rect x="9" y="4" width="4" height="2"/><rect x="2" y="6" width="12" height="2"/><rect x="3" y="8" width="10" height="2"/><rect x="5" y="10" width="6" height="2"/><rect x="7" y="12" width="2" height="2"/></g></svg>
+      </button>
+    </div>
+  </section>
+
+  <section class="window minimized" id="win-about" data-title="ABOUT.TXT" role="dialog" aria-label="ABOUT" style="left:60px;top:340px;width:480px">
+    <header class="titlebar">
+      <svg class="pix tb-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#a78bfa"><rect x="6" y="2" width="4" height="4"/><rect x="4" y="7" width="8" height="7"/></g></svg>
+      <span class="tb-title">ABOUT.TXT</span>
+      <button class="tb-btn" data-act="min" aria-label="Minimize ABOUT"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="5" width="6" height="2" fill="#a78bfa"/></svg></button>
+      <button class="tb-btn" data-act="close" aria-label="Close ABOUT"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><g fill="#a78bfa"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="1" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="1" y="5" width="2" height="2"/><rect x="5" y="5" width="2" height="2"/></g></svg></button>
+    </header>
+    <div class="win-body">
+      <!-- SWAP: about content -->
+      <h2 class="win-h">cat about.txt</h2>
+      <p class="about-p">Ciao! I'm Gianluigi — an Italian developer with a split heart: the web and games.</p>
+      <p class="about-p">By day I build fullstack apps with TypeScript and Node. By night I'm in Unity or Godot, making pixels move and shaders misbehave.</p>
+      <p class="about-p">I believe good software should feel like a game worth playing — so I build both.</p>
+    </div>
+  </section>
+
+  <section class="window minimized" id="win-timeline" data-title="QUEST.LOG" role="dialog" aria-label="TIMELINE — quest log" style="left:920px;top:380px;width:460px">
+    <header class="titlebar">
+      <svg class="pix tb-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#8b5cf6"><rect x="3" y="2" width="10" height="12"/><rect x="5" y="5" width="6" height="1" fill="#0a0a0f"/><rect x="5" y="7" width="6" height="1" fill="#0a0a0f"/><rect x="5" y="9" width="4" height="1" fill="#0a0a0f"/></g></svg>
+      <span class="tb-title">QUEST.LOG</span>
+      <button class="tb-btn" data-act="min" aria-label="Minimize TIMELINE"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="5" width="6" height="2" fill="#a78bfa"/></svg></button>
+      <button class="tb-btn" data-act="close" aria-label="Close TIMELINE"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><g fill="#a78bfa"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="1" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="1" y="5" width="2" height="2"/><rect x="5" y="5" width="2" height="2"/></g></svg></button>
+    </header>
+    <div class="win-body" style="max-height:52vh">
+      <!-- SWAP: timeline content -->
+      <h2 class="win-h">QUEST LOG</h2>
+      <ol class="tl-list">
+        <li class="tl-item">
+          <div class="tl-years">2024 — NOW</div>
+          <div class="tl-title">Senior Fullstack Developer</div>
+          <div class="tl-org">Studio Nucleo</div>
+          <div class="dim">SaaS platforms in TypeScript, Node &amp; Postgres. Weekends still belong to game jams.</div>
+        </li>
+        <li class="tl-item">
+          <div class="tl-years">2022 — 2024</div>
+          <div class="tl-title">Game Programmer &amp; Technical Artist</div>
+          <div class="tl-org">PixelFoundry</div>
+          <div class="dim">Gameplay systems, shaders and tooling in Unity. Shipped two titles, prototyped a dozen more.</div>
+        </li>
+        <li class="tl-item">
+          <div class="tl-years">2020 — 2022</div>
+          <div class="tl-title">Fullstack Developer</div>
+          <div class="tl-org">WebCraft Agency</div>
+          <div class="dim">Client web apps and APIs — plus the internal game prototype that refused to die.</div>
+        </li>
+        <li class="tl-item">
+          <div class="tl-years">2016 — 2020</div>
+          <div class="tl-title">Indie Beginnings</div>
+          <div class="tl-org">—</div>
+          <div class="dim">First GameMaker project, first jam, first all-nighter debugging a flickering sprite.</div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="window minimized" id="win-projects" data-title="PROJECTS.DIR" role="dialog" aria-label="PROJECTS" style="left:120px;top:120px;width:560px">
+    <header class="titlebar">
+      <svg class="pix tb-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#8b5cf6"><rect x="2" y="4" width="6" height="2"/><rect x="2" y="6" width="12" height="7"/></g></svg>
+      <span class="tb-title">PROJECTS.DIR</span>
+      <button class="tb-btn" data-act="min" aria-label="Minimize PROJECTS"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="5" width="6" height="2" fill="#a78bfa"/></svg></button>
+      <button class="tb-btn" data-act="close" aria-label="Close PROJECTS"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><g fill="#a78bfa"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="1" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="1" y="5" width="2" height="2"/><rect x="5" y="5" width="2" height="2"/></g></svg></button>
+    </header>
+    <div class="win-body" style="max-height:60vh">
+      <!-- SWAP: projects content -->
+      <h2 class="win-h">PROJECTS</h2>
+      <article class="card">
+        <h3>Nimbus Dashboard</h3>
+        <p class="desc">Realtime analytics SaaS with live charts and alerting.</p>
+        <div class="tags"><span class="tag">TypeScript</span><span class="tag">Node.js</span><span class="tag">React</span><span class="tag">PostgreSQL</span></div>
+        <!-- SWAP: project links -->
+        <div class="links"><a href="#" rel="noopener">GitHub</a><a href="#" rel="noopener">Live demo</a></div>
+      </article>
+      <article class="card">
+        <h3>ForgeAPI</h3>
+        <p class="desc">Developer-first API toolkit: CLI, interactive docs, instant playground.</p>
+        <div class="tags"><span class="tag">Go</span><span class="tag">Redis</span><span class="tag">Docker</span></div>
+        <div class="links"><a href="#" rel="noopener">GitHub</a></div>
+      </article>
+      <article class="card">
+        <h3>Trackr</h3>
+        <p class="desc">Offline-first collaborative habit tracker with CRDT sync.</p>
+        <div class="tags"><span class="tag">Vue</span><span class="tag">IndexedDB</span><span class="tag">CRDTs</span></div>
+        <div class="links"><a href="#" rel="noopener">GitHub</a><a href="#" rel="noopener">Live demo</a></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="window minimized" id="win-contact" data-title="CONTACT.SYS" role="dialog" aria-label="CONTACT — let's build something" style="left:700px;top:150px;width:480px">
+    <header class="titlebar">
+      <svg class="pix tb-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#8b5cf6"><rect x="2" y="4" width="12" height="8"/><rect x="4" y="6" width="2" height="1" fill="#a78bfa"/><rect x="6" y="7" width="4" height="1" fill="#a78bfa"/><rect x="10" y="6" width="2" height="1" fill="#a78bfa"/></g></svg>
+      <span class="tb-title">CONTACT.SYS</span>
+      <button class="tb-btn" data-act="min" aria-label="Minimize CONTACT"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="5" width="6" height="2" fill="#a78bfa"/></svg></button>
+      <button class="tb-btn" data-act="close" aria-label="Close CONTACT"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><g fill="#a78bfa"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="1" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="1" y="5" width="2" height="2"/><rect x="5" y="5" width="2" height="2"/></g></svg></button>
+    </header>
+    <div class="win-body">
+      <!-- SWAP: contact content -->
+      <h2 class="win-h">LET'S BUILD SOMETHING</h2>
+      <p class="dim">Got a project, a jam team, or just want to argue about pixel art? My inbox is open.</p>
+      <form class="cform" onsubmit="return false">
+        <label for="f-name">NAME</label>
+        <input id="f-name" name="name" type="text" autocomplete="name" placeholder="Ada Lovelace">
+        <label for="f-email">EMAIL</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" placeholder="ada@pixel.mail">
+        <label for="f-msg">MESSAGE</label>
+        <textarea id="f-msg" name="message" placeholder="Your message here..."></textarea>
+        <button class="btn" type="submit">INSERT COIN → SEND</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="window minimized" id="win-games" data-title="CARTRIDGES.SHELF" role="dialog" aria-label="GAMES — cartridge shelf" style="left:940px;top:60px;width:640px">
+    <header class="titlebar">
+      <svg class="pix tb-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#a78bfa"><rect x="4" y="2" width="2" height="2"/><rect x="10" y="2" width="2" height="2"/><rect x="6" y="4" width="4" height="2"/><rect x="2" y="6" width="12" height="4"/><rect x="4" y="7" width="2" height="2" fill="#0a0a0f"/><rect x="10" y="7" width="2" height="2" fill="#0a0a0f"/><rect x="2" y="10" width="3" height="2"/><rect x="11" y="10" width="3" height="2"/></g></svg>
+      <span class="tb-title">CARTRIDGES.SHELF</span>
+      <button class="tb-btn" data-act="min" aria-label="Minimize GAMES"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><rect x="1" y="5" width="6" height="2" fill="#a78bfa"/></svg></button>
+      <button class="tb-btn" data-act="close" aria-label="Close GAMES"><svg class="pix" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><g fill="#a78bfa"><rect x="1" y="1" width="2" height="2"/><rect x="5" y="1" width="2" height="2"/><rect x="3" y="3" width="2" height="2"/><rect x="1" y="5" width="2" height="2"/><rect x="5" y="5" width="2" height="2"/></g></svg></button>
+    </header>
+    <div class="win-body" style="max-height:64vh">
+      <!-- SWAP: games content -->
+      <h2 class="win-h">CARTRIDGE SHELF</h2>
+
+      <article class="card game-card">
+        <div class="thumb">
+          <svg class="pix" viewBox="0 0 32 32" role="img" aria-label="Pixel art of a space salvage ship"><g><rect x="3" y="4" width="1" height="1" fill="#9494ad"/><rect x="27" y="7" width="1" height="1" fill="#9494ad"/><rect x="6" y="24" width="1" height="1" fill="#9494ad"/><rect x="25" y="26" width="1" height="1" fill="#9494ad"/><rect x="15" y="4" width="2" height="1" fill="#fbbf24"/><rect x="15" y="5" width="2" height="3" fill="#8b5cf6"/><rect x="10" y="8" width="12" height="6" fill="#a78bfa"/><rect x="13" y="9" width="5" height="3" fill="#fbbf24"/><rect x="6" y="10" width="4" height="4" fill="#7c3aed"/><rect x="22" y="10" width="4" height="4" fill="#7c3aed"/><rect x="14" y="14" width="4" height="3" fill="#8b5cf6"/><rect x="11" y="17" width="2" height="4" fill="#7c3aed"/><rect x="19" y="17" width="2" height="4" fill="#7c3aed"/><rect x="14" y="19" width="4" height="3" fill="#fbbf24"/><rect x="7" y="14" width="2" height="2" fill="#8b5cf6"/><rect x="23" y="14" width="2" height="2" fill="#8b5cf6"/></g></svg>
+        </div>
+        <div>
+          <h3>Void Lander</h3>
+          <p class="desc">Co-op space-salvage roguelike. Loot, upgrade, don't die together.</p>
+          <p class="dim">Unity · C# · Game programmer &amp; TA</p>
+          <span class="status">JAM RELEASE</span>
+          <p class="dim gold" style="font-size:17px">★ Ludum Dare 2025, 3rd place</p>
+          <!-- SWAP: game links -->
+          <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a></div>
+        </div>
+      </article>
+
+      <article class="card game-card">
+        <div class="thumb">
+          <svg class="pix" viewBox="0 0 32 32" role="img" aria-label="Pixel art of a knight with sword and shield"><g><rect x="14" y="2" width="4" height="4" fill="#8b5cf6"/><rect x="10" y="6" width="12" height="8" fill="#9494ad"/><rect x="12" y="10" width="8" height="2" fill="#0a0a0f"/><rect x="13" y="15" width="7" height="5" fill="#7c3aed"/><rect x="26" y="4" width="2" height="14" fill="#e6e6f0"/><rect x="24" y="18" width="6" height="2" fill="#fbbf24"/><rect x="26" y="20" width="2" height="4" fill="#7c3aed"/><rect x="3" y="11" width="10" height="12" fill="#7c3aed"/><rect x="5" y="13" width="6" height="8" fill="#8b5cf6"/><rect x="7" y="14" width="2" height="6" fill="#fbbf24"/><rect x="5" y="16" width="6" height="2" fill="#fbbf24"/><rect x="12" y="21" width="3" height="3" fill="#9494ad"/><rect x="17" y="21" width="3" height="3" fill="#9494ad"/></g></svg>
+        </div>
+        <div>
+          <h3>Pixel Knights</h3>
+          <p class="desc">Local co-op action platformer with shared-screen chaos.</p>
+          <p class="dim">Godot · GDScript · Solo dev (code, art, audio)</p>
+          <span class="status dev">IN DEVELOPMENT</span>
+          <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a></div>
+        </div>
+      </article>
+
+      <article class="card game-card">
+        <div class="thumb">
+          <svg class="pix" viewBox="0 0 32 32" role="img" aria-label="Pixel art of a synthwave car drifting under a striped sun"><g><rect x="20" y="3" width="8" height="2" fill="#fbbf24"/><rect x="18" y="5" width="12" height="7" fill="#fbbf24"/><rect x="20" y="12" width="8" height="2" fill="#fbbf24"/><rect x="18" y="7" width="12" height="1" fill="#0d0b16"/><rect x="18" y="9" width="12" height="1" fill="#0d0b16"/><rect x="0" y="24" width="32" height="1" fill="#7c3aed"/><rect x="0" y="28" width="32" height="1" fill="#7c3aed"/><rect x="4" y="25" width="1" height="4" fill="#8b5cf6"/><rect x="12" y="25" width="1" height="4" fill="#8b5cf6"/><rect x="20" y="25" width="1" height="4" fill="#8b5cf6"/><rect x="28" y="25" width="1" height="4" fill="#8b5cf6"/><rect x="6" y="18" width="18" height="4" fill="#7c3aed"/><rect x="11" y="15" width="7" height="3" fill="#0d0b16"/><rect x="12" y="15" width="5" height="2" fill="#a78bfa"/><rect x="4" y="15" width="3" height="2" fill="#7c3aed"/><rect x="4" y="19" width="2" height="1" fill="#fbbf24"/><rect x="8" y="22" width="4" height="3" fill="#e6e6f0"/><rect x="9" y="23" width="2" height="1" fill="#0d0b16"/><rect x="18" y="22" width="4" height="3" fill="#e6e6f0"/><rect x="19" y="23" width="2" height="1" fill="#0d0b16"/><rect x="0" y="17" width="4" height="1" fill="#9494ad"/><rect x="1" y="20" width="3" height="1" fill="#9494ad"/></g></svg>
+        </div>
+        <div>
+          <h3>Neon Drift</h3>
+          <p class="desc">Synthwave racing prototype chasing the perfect drift feel.</p>
+          <p class="dim">Unreal · C++ / Blueprints · Gameplay + shader VFX</p>
+          <span class="status">PROTOTYPE</span>
+          <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a></div>
+        </div>
+      </article>
+
+      <article class="card game-card">
+        <div class="thumb">
+          <svg class="pix" viewBox="0 0 32 32" role="img" aria-label="Pixel art of a mage tower with a flag"><g><rect x="6" y="12" width="1" height="1" fill="#a78bfa"/><rect x="25" y="16" width="1" height="1" fill="#a78bfa"/><rect x="8" y="22" width="1" height="1" fill="#a78bfa"/><rect x="27" y="10" width="1" height="1" fill="#fbbf24"/><rect x="16" y="2" width="1" height="6" fill="#e6e6f0"/><rect x="17" y="2" width="4" height="3" fill="#8b5cf6"/><rect x="10" y="8" width="12" height="3" fill="#7c3aed"/><rect x="10" y="6" width="2" height="2" fill="#7c3aed"/><rect x="15" y="6" width="2" height="2" fill="#7c3aed"/><rect x="20" y="6" width="2" height="2" fill="#7c3aed"/><rect x="12" y="11" width="8" height="17" fill="#9494ad"/><rect x="15" y="14" width="2" height="2" fill="#fbbf24"/><rect x="15" y="19" width="2" height="2" fill="#fbbf24"/><rect x="14" y="23" width="4" height="5" fill="#0d0b16"/><rect x="4" y="28" width="24" height="2" fill="#7c3aed"/></g></svg>
+        </div>
+        <div>
+          <h3>Spellforge TD</h3>
+          <p class="desc">Tower defense where you craft spells from node-based combos.</p>
+          <p class="dim">Unity · C# · Technical artist</p>
+          <span class="status dev">WIP JAM PROTOTYPE</span>
+          <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a><a href="#" rel="noopener">Devlog</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<nav id="taskbar" aria-label="Taskbar">
+  <button id="start-btn" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu">
+    <svg class="pix" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff"><rect x="3" y="3" width="3" height="3"/><rect x="10" y="3" width="3" height="3"/><rect x="3" y="10" width="3" height="3"/><rect x="10" y="10" width="3" height="3"/><rect x="6" y="6" width="4" height="4" fill="#fbbf24"/></g></svg>
+    G.OS
+  </button>
+  <div id="tb-windows" role="group" aria-label="Open windows">
+    <button class="tb-item" data-win="welcome" style="display:none">▫ WELCOME.EXE</button>
+    <button class="tb-item" data-win="about" style="display:none">▫ ABOUT.TXT</button>
+    <button class="tb-item" data-win="timeline" style="display:none">▫ QUEST.LOG</button>
+    <button class="tb-item" data-win="projects" style="display:none">▫ PROJECTS.DIR</button>
+    <button class="tb-item" data-win="games" style="display:none">▫ CARTRIDGES.SHELF</button>
+    <button class="tb-item" data-win="contact" style="display:none">▫ CONTACT.SYS</button>
+  </div>
+  <div id="tb-clock" aria-label="Clock">--:--</div>
+</nav>
+
+<div id="start-menu" role="menu" aria-label="Start menu">
+  <div class="menu-head">
+    <svg class="pix" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><g fill="#fff"><rect x="3" y="3" width="3" height="3"/><rect x="10" y="3" width="3" height="3"/><rect x="3" y="10" width="3" height="3"/><rect x="10" y="10" width="3" height="3"/><rect x="6" y="6" width="4" height="4" fill="#fbbf24"/></g></svg>
+    GIANLUIGI.OS
+  </div>
+  <ul>
+    <li><button class="mi" role="menuitem" data-open="welcome">▸ WELCOME</button></li>
+    <li><button class="mi" role="menuitem" data-open="about">▸ ABOUT</button></li>
+    <li><button class="mi" role="menuitem" data-open="timeline">▸ TIMELINE</button></li>
+    <li><button class="mi" role="menuitem" data-open="projects">▸ PROJECTS</button></li>
+    <li><button class="mi" role="menuitem" data-open="games">▸ GAMES</button></li>
+    <li><button class="mi" role="menuitem" data-open="contact">▸ CONTACT</button></li>
+  </ul>
+  <div class="sep" role="separator"></div>
+  <div class="menu-foot">640K CONVENTIONAL MEMORY —<br>ENOUGH FOR ANYBODY</div>
+</div>
+
+<button id="pixel-cat" title="PIXEL CAT v1.0 — MEOWS: 0" aria-label="A hidden pixel cat. Click it.">
+  <svg class="pix" width="26" height="20" viewBox="0 0 13 10" aria-hidden="true"><g fill="#9494ad"><rect x="1" y="1" width="1" height="2"/><rect x="4" y="1" width="1" height="2"/><rect x="1" y="3" width="4" height="3"/><rect x="2" y="4" width="1" height="1" fill="#0a0a0f"/><rect x="6" y="4" width="5" height="4"/><rect x="10" y="2" width="1" height="2"/><rect x="11" y="3" width="1" height="1"/><rect x="6" y="8" width="1" height="2"/><rect x="9" y="8" width="1" height="2"/></g></svg>
+</button>
+<div id="cat-bubble" aria-hidden="true">MEOW!</div>
+
+<div id="toast" role="status">
+  <svg class="pix" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g fill="#fbbf24"><rect x="3" y="4" width="4" height="2"/><rect x="9" y="4" width="4" height="2"/><rect x="2" y="6" width="12" height="2"/><rect x="3" y="8" width="10" height="2"/><rect x="5" y="10" width="6" height="2"/><rect x="7" y="12" width="2" height="2"/></g></svg>
+  HP +1 — STEALTH HEALING DETECTED
+</div>
+
+<div id="bsod" role="alertdialog" aria-label="Secret reward screen" aria-hidden="true">
+  <h2>TRUE ENDING UNLOCKED</h2>
+  <pre aria-hidden="true">
+   ██████╗ ██╗   ██╗███████╗██████╗ ███╗   ██╗██╗██████╗ ██╗██████╗
+  ██╔═══██╗██║   ██║██╔════╝██╔══██╗████╗  ██║██║██╔════╝██║██╔══██╗
+  ██║   ██║██║   ██║█████╗  ██████╔╝██╔██╗ ██║██║██║     ██║██║  ██║
+  ██║▄▄ ██║██║   ██║██╔══╝  ██╔══██╗██║╚██╗██║██║██║     ██║██║  ██║
+  ╚██████╔╝╚██████╔╝███████╗██║  ██║██║ ╚████║██║╚██████╗██║██████╔╝
+   ╚══════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝ ╚═════╝╚═╝╚═════╝</pre>
+  <p class="diag">GIANLUIGI.OS has received a SECRET and finished compiling your dream. Fake diagnostics:</p>
+  <p class="diag">UPTIME ................ <b>8792 jams and counting</b></p>
+  <p class="diag">COFFEE RESERVOIR ..... <b>CRITICAL (refill in progress)</b></p>
+  <p class="diag">SHADERS MISBEHAVING . <b>214 (within normal parameters)</b></p>
+  <p class="diag">HIDDEN PIXEL CATS ... <b id="bsod-cat-count">9</b></p>
+  <p class="diag">SECRETS FOUND ....... <b>you just did, don't spoil the rest</b></p>
+  <p class="dismiss">PRESS ESC OR CLICK TO REBOOT</p>
+</div>
+
+<script>
+'use strict';
+/* ============ BOOT SEQUENCE ============ */
+const bootEl = document.getElementById('boot');
+const bootLines = document.getElementById('boot-lines');
+const desktopEl = document.getElementById('desktop');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let booted = false;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function typeLine(text, cls, charMs, gapMs){
+  const span = document.createElement('span');
+  if(cls) span.className = cls;
+  bootLines.appendChild(span);
+  if(reduceMotion){ span.textContent = text + '\n'; return; }
+  for(const ch of text){
+    span.textContent += ch;
+    await sleep(charMs);
+  }
+  span.textContent += '\n';
+  if(gapMs) await sleep(gapMs);
+}
+
+async function runBoot(){
+  await typeLine('PHOENIX VIOLET BIOS (C) 2026 GIANLUIGI SYSTEMS', 'bios', 0, 90);
+  await typeLine('CPU: G-10700K @ 5.2GHz ................ OK', '', 5, 60);
+  await typeLine('MEMORY TEST: 16384K OK · 32768K OK · 65536K OK', 'ok', 4, 120);
+  await typeLine('DETECTING DRIVES: PIXEL_SSD · GAMING_HDD · DREAM_RAID ... OK', '', 4, 80);
+  await typeLine('WAKING SHADERS ............ MISBEHAVING AS EXPECTED', 'warn', 5, 80);
+  await typeLine('COFFEE RESERVOIR .......... CRITICAL (REFILLING)', 'warn', 5, 120);
+  await typeLine('LOADING GIANLUIGI.OS v2026...', '', 6, 60);
+  const bar = document.createElement('span');
+  bootLines.appendChild(bar);
+  const frames = ['LOADING [██████░░░░░░░░░░░░░░░░░░░░░░]  12%',
+                  'LOADING [███████████░░░░░░░░░░░░░░░░░]  47%',
+                  'LOADING [████████████████░░░░░░░░░░░░]  73%',
+                  'LOADING [███████████████████████░░░░░]  96%',
+                  'LOADING [████████████████████████████] 100%'];
+  for(const f of frames){ bar.textContent = f + '\n'; await sleep(140); }
+  await typeLine('SPAWNING DESKTOP ICONS .... OK', 'ok', 5, 60);
+  await typeLine('READY.', 'ok', 10, 250);
+  finishBoot();
+}
+
+function finishBoot(){
+  if(booted) return;
+  booted = true;
+  window.removeEventListener('keydown', skipBootKey);
+  bootEl.classList.add('boot-out');
+  setTimeout(() => { bootEl.style.display = 'none'; }, reduceMotion ? 0 : 360);
+  showDesktop();
+}
+
+function showDesktop(){
+  desktopEl.classList.add('desk-on');
+  initWindows();
+  // default open: WELCOME, GAMES, ABOUT — cascaded for a rich first impression
+  ['welcome', 'games', 'about'].forEach((id, i) => {
+    setTimeout(() => openWin(id, true), reduceMotion ? 0 : 150 + i * 180);
+  });
+}
+
+if(reduceMotion){
+  finishBoot();
+} else {
+  runBoot();
+  bootEl.addEventListener('pointerdown', finishBoot);
+  window.addEventListener('keydown', skipBootKey);
+}
+function skipBootKey(){ if(!booted) finishBoot(); }
+/* ============ WINDOW MANAGER ============ */
+const TASKBAR_H = 44;
+const wins = {};                 // id -> element
+const openIds = new Set();       // ids currently "open" (not closed)
+let zTop = 10;
+const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
+
+document.querySelectorAll('.window').forEach(w => { wins[w.id.replace('win-', '')] = w; });
+
+function tbBtn(id){ return document.querySelector('.tb-item[data-win="' + id + '"]'); }
+
+function syncTaskbar(){
+  for(const id in wins){
+    const b = tbBtn(id);
+    if(!b) continue;
+    const w = wins[id];
+    if(!openIds.has(id)){ b.style.display = 'none'; b.classList.remove('active', 'minimized', 'blinking'); continue; }
+    b.style.display = 'flex';
+    const minimized = w.classList.contains('minimized');
+    b.classList.toggle('minimized', minimized);
+    b.classList.toggle('active', !minimized && w.classList.contains('focused'));
+  }
+}
+
+function focusWin(w){
+  document.querySelectorAll('.window.focused').forEach(x => x.classList.remove('focused'));
+  w.classList.add('focused');
+  w.style.zIndex = ++zTop;
+  syncTaskbar();
+}
+
+function clampWin(w){
+  if(isMobile()) return;
+  const maxX = window.innerWidth - w.offsetWidth;
+  const maxY = window.innerHeight - TASKBAR_H - 32;
+  let x = w.offsetLeft, y = w.offsetTop;
+  if(w.offsetWidth > window.innerWidth) x = 0;
+  x = Math.max(0, Math.min(x, Math.max(0, maxX)));
+  y = Math.max(0, Math.min(y, Math.max(0, maxY)));
+  w.style.left = x + 'px';
+  w.style.top = y + 'px';
+}
+
+function openWin(id, silent){
+  const w = wins[id];
+  if(!w) return;
+  const wasClosed = !openIds.has(id);
+  openIds.add(id);
+  w.classList.remove('minimized');
+  if(!silent){
+    w.classList.remove('win-open');
+    void w.offsetWidth; /* restart pop animation */
+    w.classList.add('win-open');
+  }
+  clampWin(w);
+  focusWin(w);
+  if(wasClosed) syncTaskbar();
+}
+
+function closeWin(id){
+  const w = wins[id];
+  openIds.delete(id);
+  w.classList.add('minimized');
+  w.classList.remove('focused');
+  syncTaskbar();
+}
+
+function minWin(id){
+  const w = wins[id];
+  w.classList.add('minimized');
+  w.classList.remove('focused');
+  const b = tbBtn(id);
+  if(b){
+    b.classList.remove('blinking');
+    void b.offsetWidth;
+    b.classList.add('blinking');
+    setTimeout(() => b.classList.remove('blinking'), 3200);
+  }
+  syncTaskbar();
+}
+
+function initWindows(){
+  for(const id in wins){
+    const w = wins[id];
+    /* focus on any pointer interaction */
+    w.addEventListener('pointerdown', () => { if(!w.classList.contains('minimized')) focusWin(w); });
+    /* titlebar buttons */
+    w.querySelectorAll('.tb-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        if(btn.dataset.act === 'min') minWin(id); else closeWin(id);
+      });
+    });
+    /* dragging */
+    const bar = w.querySelector('.titlebar');
+    bar.addEventListener('pointerdown', e => {
+      if(isMobile() || e.target.closest('button')) return;
+      e.preventDefault();
+      const startX = e.clientX, startY = e.clientY;
+      const origX = w.offsetLeft, origY = w.offsetTop;
+      bar.setPointerCapture(e.pointerId);
+      const move = ev => {
+        w.style.left = Math.max(-w.offsetWidth + 80, Math.min(window.innerWidth - 40, origX + ev.clientX - startX)) + 'px';
+        w.style.top = Math.max(0, Math.min(window.innerHeight - TASKBAR_H - 30, origY + ev.clientY - startY)) + 'px';
+      };
+      const up = ev => {
+        bar.releasePointerCapture(ev.pointerId);
+        bar.removeEventListener('pointermove', move);
+        bar.removeEventListener('pointerup', up);
+        bar.removeEventListener('pointercancel', up);
+        clampWin(w);
+      };
+      bar.addEventListener('pointermove', move);
+      bar.addEventListener('pointerup', up);
+      bar.addEventListener('pointercancel', up);
+    });
+    /* taskbar button behaviour */
+    const b = tbBtn(id);
+    if(b) b.addEventListener('click', () => {
+      if(!openIds.has(id)){ openWin(id); return; }
+      if(w.classList.contains('minimized')){ openWin(id); }
+      else if(w.classList.contains('focused')){ minWin(id); }
+      else { focusWin(w); }
+    });
+  }
+  /* desktop icons: double-click (keyboard/tap friendly fallbacks) */
+  document.querySelectorAll('.dicon').forEach(ic => {
+    const id = ic.dataset.win;
+    ic.addEventListener('dblclick', () => openWin(id));
+    ic.addEventListener('click', e => { if(e.detail === 0 || isMobile()) openWin(id); });
+  });
+  /* any [data-open] button (CTAs, menu items) */
+  document.querySelectorAll('[data-open]').forEach(btn => {
+    btn.addEventListener('click', () => openWin(btn.dataset.open));
+  });
+  /* keep windows inside viewport on resize */
+  window.addEventListener('resize', () => {
+    for(const id in wins) clampWin(wins[id]);
+  });
+}
+/* ============ START MENU ============ */
+const startBtn = document.getElementById('start-btn');
+const startMenu = document.getElementById('start-menu');
+
+function toggleMenu(force){
+  const on = force !== undefined ? force : !startMenu.classList.contains('on');
+  startMenu.classList.toggle('on', on);
+  startBtn.classList.toggle('on', on);
+  startBtn.setAttribute('aria-expanded', String(on));
+}
+startBtn.addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
+startMenu.querySelectorAll('[data-open]').forEach(mi => {
+  mi.addEventListener('click', () => toggleMenu(false));
+});
+document.addEventListener('pointerdown', e => {
+  if(startMenu.classList.contains('on') && !startMenu.contains(e.target) && !startBtn.contains(e.target)){
+    toggleMenu(false);
+  }
+});
+window.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    if(startMenu.classList.contains('on')) toggleMenu(false);
+    else if(document.getElementById('bsod').classList.contains('on')) hideBsod();
+  }
+});
+/* ============ EASTER EGGS ============ */
+/* -- Konami code -> TRUE ENDING BSOD -- */
+const bsodEl = document.getElementById('bsod');
+const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let konamiIdx = 0;
+window.addEventListener('keydown', e => {
+  if(!booted) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if(k === KONAMI[konamiIdx]){
+    konamiIdx++;
+    if(konamiIdx === KONAMI.length){ showBsod(); konamiIdx = 0; }
+  } else {
+    konamiIdx = (k === KONAMI[0]) ? 1 : 0;
+  }
+});
+function showBsod(){
+  document.getElementById('bsod-cat-count').textContent = String(Math.max(catMeows, 9));
+  bsodEl.classList.add('on');
+  bsodEl.setAttribute('aria-hidden', 'false');
+}
+function hideBsod(){
+  bsodEl.classList.remove('on');
+  bsodEl.setAttribute('aria-hidden', 'true');
+}
+bsodEl.addEventListener('click', hideBsod);
+
+/* -- hidden pixel cat -- */
+const catEl = document.getElementById('pixel-cat');
+const catBubble = document.getElementById('cat-bubble');
+const MEOWS = ['MEOW!', 'MRRP?', '*meow*', 'PURR-RETURN', 'SQUEAK. (wrong button)'];
+let catMeows = 0;
+let catBubbleTimer = null;
+catEl.addEventListener('click', () => {
+  catMeows++;
+  catEl.title = 'PIXEL CAT v1.0 — MEOWS: ' + catMeows;
+  catBubble.textContent = MEOWS[(catMeows - 1) % MEOWS.length];
+  catBubble.classList.add('on');
+  catEl.classList.add('jump');
+  clearTimeout(catBubbleTimer);
+  catBubbleTimer = setTimeout(() => {
+    catBubble.classList.remove('on');
+    catEl.classList.remove('jump');
+  }, 1200);
+});
+
+/* -- hidden pixel heart -> HP +1 toast -- */
+const heartEl = document.getElementById('pixel-heart');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+heartEl.addEventListener('click', () => {
+  toastEl.classList.remove('on');
+  void toastEl.offsetWidth;
+  toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 2200);
+});
+/* ============ CLOCK & MISC ============ */
+const clockEl = document.getElementById('tb-clock');
+function tick(){
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  clockEl.textContent = hh + ':' + mm;
+}
+tick();
+setInterval(tick, 10000);
+
+/* contact form: fake send acknowledgement, no backend */
+document.querySelector('.cform').addEventListener('submit', e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  const old = btn.textContent;
+  btn.textContent = 'TRANSMITTING...';
+  setTimeout(() => {
+    btn.textContent = 'MESSAGE QUEUED (FAKE)';
+    setTimeout(() => { btn.textContent = old; }, 1600);
+  }, 700);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIANLUIGI — THE OVERWORLD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS: BASE ===== */
+:root{
+  --bg:#0a0a0f; --bg-2:#12121a; --surface:#1a1a26;
+  --violet:#8b5cf6; --violet-light:#a78bfa; --violet-deep:#7c3aed;
+  --text:#e6e6f0; --muted:#9494ad; --gold:#fbbf24; --green:#4ade80;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'VT323',monospace; font-size:20px; line-height:1.35;
+  overflow:hidden;
+}
+button{font-family:'VT323',monospace;cursor:pointer}
+a{color:var(--violet-light)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pixelated{image-rendering:pixelated;image-rendering:crisp-edges}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* ===== CSS: TITLE ===== */
+#titlecard{
+  position:fixed;inset:0;z-index:200;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  text-align:center;padding:24px;cursor:pointer;
+}
+#titlecard h1{
+  font-size:clamp(64px,12vw,120px);letter-spacing:.06em;color:var(--violet);
+  text-shadow:0 0 18px rgba(139,92,246,.55),4px 4px 0 var(--violet-deep);
+}
+#titlecard .role{color:var(--text);font-size:clamp(18px,2.4vw,26px);letter-spacing:.14em}
+#titlecard .tagline{color:var(--muted);font-size:clamp(18px,2.2vw,24px);max-width:640px}
+#titlecard .press{
+  margin-top:26px;color:var(--gold);font-size:22px;letter-spacing:.2em;
+  animation:blink 1.1s steps(2,start) infinite;
+}
+#titlecard .boot{color:var(--green);font-size:18px}
+#titlecard.hidden{display:none}
+#titlecard.glitching h1{animation:glitch .35s steps(2,end) 2}
+.glitch-target:hover{animation:glitch .3s steps(2,end) 2}
+@keyframes blink{50%{opacity:0}}
+@keyframes glitch{
+  0%{transform:translate(0);text-shadow:0 0 18px rgba(139,92,246,.55)}
+  25%{transform:translate(-4px,2px);text-shadow:4px 0 0 var(--violet-deep),-4px 0 0 var(--gold)}
+  50%{transform:translate(3px,-2px);text-shadow:-4px 0 0 var(--violet-deep),4px 0 0 var(--violet-light)}
+  100%{transform:translate(0);text-shadow:0 0 18px rgba(139,92,246,.55)}
+}
+/* ===== CSS: HUD ===== */
+#game-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+#world{
+  width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;
+  background:#0d0b16;cursor:crosshair;touch-action:manipulation;
+}
+#hud{
+  position:fixed;top:0;left:0;right:0;z-index:60;display:flex;align-items:center;gap:18px;
+  padding:8px 16px;background:linear-gradient(180deg,rgba(10,10,15,.92),rgba(10,10,15,.55) 70%,transparent);
+  pointer-events:none;
+}
+#hud>*{pointer-events:auto}
+#hud .logo{
+  font-size:30px;color:var(--violet);text-shadow:2px 2px 0 var(--violet-deep);
+  letter-spacing:.08em;user-select:none;cursor:pointer;
+}
+#hud .logo.glitching{animation:glitch .3s steps(2,end) 2}
+#hud .hint{color:var(--muted);font-size:17px;letter-spacing:.06em}
+#hud .hud-nav{display:flex;gap:8px;align-items:center;font-size:17px;letter-spacing:.06em}
+#hud .hud-nav a{color:var(--muted);text-decoration:none}
+#hud .hud-nav a:hover,#hud .hud-nav a:focus-visible{color:var(--violet-light)}
+#hud .hud-nav .dot{color:#33334d}
+#hud .spacer{flex:1}
+#hud .hearts{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:17px}
+#hud .hearts svg{width:18px;height:16px}
+#hud .hearts .empty{opacity:.22}
+#hud .cta-row{display:flex;gap:8px}
+.pxbtn{
+  background:var(--surface);color:var(--violet-light);border:2px solid var(--violet-deep);
+  padding:4px 12px;font-size:18px;letter-spacing:.06em;box-shadow:3px 3px 0 rgba(0,0,0,.6);
+}
+.pxbtn:hover{background:var(--violet-deep);color:#fff;border-color:var(--violet-light)}
+.pxbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.6)}
+#legend{
+  position:fixed;left:16px;bottom:14px;z-index:60;color:var(--muted);font-size:16px;
+  background:rgba(18,18,26,.8);border:1px solid #26263a;padding:6px 12px;letter-spacing:.04em;
+}
+#legend b{color:var(--violet-light);font-weight:normal}
+#legend .mob{display:none}
+/* ===== CSS: DIALOG ===== */
+.overlay{
+  position:fixed;inset:0;z-index:100;background:rgba(6,6,12,.72);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.overlay[hidden]{display:none}
+.dialog{
+  width:min(760px,100%);max-height:86vh;overflow:auto;background:var(--bg-2);
+  border:3px solid var(--violet);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--violet-deep),0 0 34px rgba(139,92,246,.35),8px 8px 0 rgba(0,0,0,.6);
+  padding:22px 26px 26px;position:relative;
+}
+.dialog::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 2px,transparent 2px 4px);
+}
+.dialog h2{
+  color:var(--violet-light);font-size:34px;letter-spacing:.1em;margin-bottom:4px;
+  text-shadow:2px 2px 0 var(--violet-deep);
+}
+.dialog .sub{color:var(--muted);font-size:18px;margin-bottom:14px}
+.dialog .close{
+  position:sticky;top:6px;z-index:3;display:block;width:max-content;
+  margin:-8px -10px 8px auto;background:var(--bg-2);border:2px solid var(--violet-deep);
+  color:var(--violet-light);font-size:18px;padding:2px 10px;
+}
+.dialog .close:hover{background:var(--violet-deep);color:#fff}
+.dialog p{margin-bottom:12px;color:var(--text);font-size:20px}
+.dialog .cursor::after{content:"▼";color:var(--gold);animation:blink 1s steps(2,start) infinite;margin-left:6px;font-size:16px}
+.quest{border-left:3px solid var(--violet-deep);padding:2px 0 2px 14px;margin-bottom:16px}
+.quest .years{color:var(--gold);font-size:18px;letter-spacing:.08em}
+.quest h3{color:var(--text);font-size:22px;font-weight:normal}
+.quest .org{color:var(--violet-light);font-size:18px}
+.quest p{color:var(--muted);font-size:18px;margin:2px 0 0}
+form .row{margin-bottom:12px}
+form label{display:block;color:var(--green);font-size:18px;letter-spacing:.1em;margin-bottom:2px}
+form label::before{content:"> ";color:var(--gold)}
+form input,form textarea{
+  width:100%;background:#0d0d15;border:2px solid #2c2c44;color:var(--text);
+  font-family:'VT323',monospace;font-size:20px;padding:6px 10px;
+}
+form input:focus,form textarea:focus{border-color:var(--violet);outline:none;box-shadow:0 0 10px rgba(139,92,246,.35)}
+form textarea{min-height:96px;resize:vertical}
+/* ===== CSS: CARDS ===== */
+.card{
+  background:var(--surface);border:2px solid #2c2c44;padding:12px 14px;margin-bottom:14px;position:relative;
+}
+.card h3{color:var(--violet-light);font-size:24px;font-weight:normal;letter-spacing:.04em}
+.card .desc{color:var(--text);font-size:19px;margin:2px 0 6px}
+.card .meta{color:var(--muted);font-size:17px;margin-bottom:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tag{
+  background:#0d0d15;border:1px solid var(--violet-deep);color:var(--violet-light);
+  font-size:15px;padding:1px 8px;letter-spacing:.05em;
+}
+.tag.gold{border-color:#6b5312;color:var(--gold)}
+.links{display:flex;gap:10px;flex-wrap:wrap}
+.links a{
+  color:var(--green);text-decoration:none;font-size:17px;border-bottom:1px dotted var(--green);
+}
+.links a:hover{color:#fff;border-bottom-style:solid}
+.gamecard{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start}
+.gamecard .thumb{
+  width:112px;height:112px;background:#0d0d15;border:2px solid #2c2c44;
+  display:flex;align-items:center;justify-content:center;image-rendering:pixelated;
+}
+.gamecard .thumb svg{width:96px;height:96px;image-rendering:pixelated}
+.status{display:inline-block;font-size:15px;padding:1px 8px;border:1px solid;margin-left:6px;letter-spacing:.06em}
+.status.jam{color:var(--gold);border-color:#6b5312}
+.status.dev{color:var(--violet-light);border-color:var(--violet-deep)}
+.status.proto{color:var(--green);border-color:#1d5c37}
+.status.wip{color:var(--muted);border-color:#3a3a52}
+/* ===== CSS: EGGS ===== */
+#prompt{
+  position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:70;
+  background:rgba(18,18,26,.94);border:2px solid var(--violet);padding:6px 18px;
+  color:var(--text);font-size:20px;letter-spacing:.08em;pointer-events:none;
+  box-shadow:4px 4px 0 rgba(0,0,0,.6);
+}
+#prompt[hidden]{display:none}
+#prompt b{color:var(--gold);font-weight:normal}
+#toast{
+  position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:150;
+  background:var(--bg-2);border:2px solid var(--green);color:var(--green);
+  padding:6px 18px;font-size:20px;letter-spacing:.08em;box-shadow:4px 4px 0 rgba(0,0,0,.6);
+}
+#toast[hidden]{display:none}
+#cat-bubble{
+  position:fixed;z-index:80;background:var(--bg-2);border:2px solid var(--violet);
+  color:var(--text);padding:4px 12px;font-size:18px;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.6);
+}
+#cat-bubble[hidden]{display:none}
+#site-footer{
+  position:fixed;right:14px;bottom:14px;z-index:60;color:var(--muted);font-size:15px;
+  background:rgba(18,18,26,.8);border:1px solid #26263a;padding:4px 10px;letter-spacing:.04em;
+}
+#konami{
+  position:fixed;inset:0;z-index:300;background:#050508;color:var(--text);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  text-align:center;padding:24px;cursor:pointer;
+}
+#konami[hidden]{display:none}
+#konami h1{color:var(--gold);font-size:clamp(40px,7vw,76px);letter-spacing:.12em;text-shadow:0 0 22px rgba(251,191,36,.5),4px 4px 0 #6b5312}
+#konami .stat{color:var(--muted);font-size:20px}
+#konami .stat b{color:var(--violet-light);font-weight:normal}
+#konami .gold-statue{font-size:15px;line-height:1;color:var(--gold);white-space:pre;text-shadow:0 0 12px rgba(251,191,36,.4)}
+#konami .esc{margin-top:22px;color:var(--gold);animation:blink 1.1s steps(2,start) infinite;font-size:20px;letter-spacing:.16em}
+/* ===== CSS: RESPONSIVE ===== */
+@media (max-width:768px){
+  #hud{gap:10px;padding:6px 10px;flex-wrap:wrap}
+  #hud .hint,#hud .hud-nav{display:none}
+  #legend{font-size:14px;padding:4px 8px;left:8px;bottom:40px}
+  #legend .desk{display:none}
+  #legend .mob{display:inline}
+  #site-footer{left:8px;right:8px;bottom:8px;text-align:center;font-size:13px;padding:3px 6px}
+  .overlay{padding:8px}
+  .dialog{padding:16px 14px 20px;max-height:92vh}
+  .dialog h2{font-size:26px}
+  .gamecard{grid-template-columns:80px 1fr}
+  .gamecard .thumb{width:80px;height:80px}
+  .gamecard .thumb svg{width:68px;height:68px}
+  .pxbtn{padding:8px 12px;font-size:17px}
+  #prompt{bottom:74px;font-size:17px;width:max-content;max-width:92vw}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== TITLECARD ===== -->
+<div id="titlecard" role="button" tabindex="0" aria-label="Title screen. Press any key or click to enter the overworld.">
+  <div class="boot">&gt; BOOTING OVERWORLD...</div>
+  <!-- SWAP: hero H1 / role line / tagline -->
+  <h1 class="glitch-target">GIANLUIGI</h1>
+  <div class="role">FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST</div>
+  <div class="tagline">"I ship web apps and games. Sometimes both at once."</div>
+  <div class="press">PRESS ANY KEY — ENTER THE OVERWORLD</div>
+</div>
+
+<div id="game-wrap">
+  <!-- ===== HUD ===== -->
+  <header id="hud">
+    <span class="logo glitch-target" id="hud-logo" title="G.">G.</span>
+    <nav class="hud-nav" aria-label="Sections">
+      <a href="#" data-open="about">ABOUT</a><span class="dot" aria-hidden="true">·</span>
+      <a href="#" data-open="timeline">TIMELINE</a><span class="dot" aria-hidden="true">·</span>
+      <a href="#" data-open="projects">PROJECTS</a><span class="dot" aria-hidden="true">·</span>
+      <a href="#" data-open="games">GAMES</a><span class="dot" aria-hidden="true">·</span>
+      <a href="#" data-open="contact">CONTACT</a>
+    </nav>
+    <span class="hint">WASD / ARROWS — MOVE · E — INTERACT · CLICK — WALK TO TILE</span>
+    <span class="spacer"></span>
+    <span class="hearts" id="hearts" aria-label="HP: 0 of 3" title="HP">
+      <svg class="empty" viewBox="0 0 9 8" aria-hidden="true" shape-rendering="crispEdges"><path fill="#f87171" d="M1 0h2v1h1V0h2v1h1v1h1v2H7v1H6V6H5v1H4v1h-1V7H2V6H1V5H0V2h1V1h0z"/></svg>
+      <svg class="empty" viewBox="0 0 9 8" aria-hidden="true" shape-rendering="crispEdges"><path fill="#f87171" d="M1 0h2v1h1V0h2v1h1v1h1v2H7v1H6V6H5v1H4v1h-1V7H2V6H1V5H0V2h1V1h0z"/></svg>
+      <svg class="empty" viewBox="0 0 9 8" aria-hidden="true" shape-rendering="crispEdges"><path fill="#f87171" d="M1 0h2v1h1V0h2v1h1v1h1v2H7v1H6V6H5v1H4v1h-1V7H2V6H1V5H0V2h1V1h0z"/></svg>
+    </span>
+    <span class="cta-row">
+      <button class="pxbtn" id="cta-projects" type="button">VIEW PROJECTS</button>
+      <button class="pxbtn" id="cta-contact" type="button">GET IN TOUCH</button>
+    </span>
+  </header>
+  <canvas id="world" aria-label="Pixel-art overworld map of Gianluigi's portfolio. Walk with WASD or arrow keys, click tiles to move, press E near a landmark to open its section. Locations: HOUSE (About), CASTLE (Timeline), WORKSHOP (Projects), ARCADE (Games), POST OFFICE (Contact). A signpost at the crossroads shows the introduction." role="img" tabindex="-1" width="1440" height="800"></canvas>
+  <!-- ===== PROMPT ===== -->
+  <div id="prompt" hidden><b>[E]</b> <span id="prompt-text">INTERACT</span></div>
+  <div id="legend" aria-hidden="true"><span class="desk"><b>WASD</b>/ARROWS MOVE · <b>E</b> INTERACT · <b>CLICK</b> WALK</span><span class="mob"><b>TAP</b> WALK · <b>TAP LANDMARK</b> ENTER</span></div>
+</div>
+
+<!-- ===== TEXTALT ===== -->
+<div class="sr-only">
+  <p>Text alternative for the interactive map: the full site content lives in the dialog sections listed below and is reachable by walking to each landmark.</p>
+  <p>Locations: HOUSE — About · CASTLE — Timeline · WORKSHOP — Projects · ARCADE — Games · POST OFFICE — Contact · signpost at the crossroads — introduction.</p>
+  <p>Controls: WASD or arrow keys to walk · E or Space to interact · click/tap a tile to walk there · click a landmark to enter · ESC closes dialogs.</p>
+</div>
+<!-- Text alternative for the canvas: full site content is also provided as dialog
+     sections (hidden visually but present in DOM) — see #world-dialogs below. -->
+<nav id="world-dialogs" aria-label="Site sections">
+  <!-- ===== WELCOME-DIALOG ===== -->
+  <div class="overlay" id="dlg-welcome" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="dialog">
+      <button class="close" type="button" data-close aria-label="Close dialog">X</button>
+      <h2 id="welcome-title">GIANLUIGI</h2>
+      <div class="sub">FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST</div>
+      <!-- SWAP: tagline -->
+      <p class="cursor">"I ship web apps and games. Sometimes both at once."</p>
+      <p style="color:var(--muted);font-size:18px">You spawn at the crossroads. Every landmark is a section of this site:<br>
+      HOUSE — About · CASTLE — Timeline · WORKSHOP — Projects · ARCADE — Games · POST — Contact.<br>
+      Walk with WASD / arrows, click any tile to travel, press E (or click the landmark) to enter.</p>
+      <div class="links" style="margin-top:8px">
+        <a href="#" data-open="projects">VIEW PROJECTS</a>
+        <a href="#" data-open="contact">GET IN TOUCH</a>
+      </div>
+    </div>
+  </div>
+<!-- ===== ABOUT-DIALOG ===== -->
+<section class="overlay" id="dlg-about" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
+  <div class="dialog">
+    <button class="close" type="button" data-close aria-label="Close dialog">X</button>
+    <h2 id="about-title">&gt; cat about.txt</h2>
+    <div class="sub">THE COTTAGE — ABOUT</div>
+    <!-- SWAP: about paragraphs (verbatim from spec) -->
+    <p>Ciao! I'm Gianluigi — an Italian developer with a split heart: the web and games.</p>
+    <p>By day I build fullstack apps with TypeScript and Node. By night I'm in Unity or Godot, making pixels move and shaders misbehave.</p>
+    <p>I believe good software should feel like a game worth playing — so I build both.</p>
+    <p style="color:var(--muted);font-size:17px" class="cursor">[NPC MIRROR]: "Another visitor... alive? For now. Go outside, the world needs shipping."</p>
+  </div>
+</section>
+<!-- ===== TIMELINE-DIALOG ===== -->
+<section class="overlay" id="dlg-timeline" hidden role="dialog" aria-modal="true" aria-labelledby="timeline-title">
+  <div class="dialog">
+    <button class="close" type="button" data-close aria-label="Close dialog">X</button>
+    <h2 id="timeline-title">QUEST LOG</h2>
+    <div class="sub">THE CASTLE — TIMELINE</div>
+    <!-- SWAP: timeline entries (verbatim from spec) -->
+    <div class="quest">
+      <div class="years">2024 — NOW</div>
+      <h3>Senior Fullstack Developer</h3>
+      <div class="org">Studio Nucleo</div>
+      <p>SaaS platforms in TypeScript, Node &amp; Postgres. Weekends still belong to game jams.</p>
+    </div>
+    <div class="quest">
+      <div class="years">2022 — 2024</div>
+      <h3>Game Programmer &amp; Technical Artist</h3>
+      <div class="org">PixelFoundry</div>
+      <p>Gameplay systems, shaders and tooling in Unity. Shipped two titles, prototyped a dozen more.</p>
+    </div>
+    <div class="quest">
+      <div class="years">2020 — 2022</div>
+      <h3>Fullstack Developer</h3>
+      <div class="org">WebCraft Agency</div>
+      <p>Client web apps and APIs — plus the internal game prototype that refused to die.</p>
+    </div>
+    <div class="quest">
+      <div class="years">2016 — 2020</div>
+      <h3>Indie Beginnings</h3>
+      <div class="org">—</div>
+      <p>First GameMaker project, first jam, first all-nighter debugging a flickering sprite.</p>
+    </div>
+    <p style="color:var(--muted);font-size:17px" class="cursor">[QUESTS COMPLETE: 4/4 — NEXT: ???]</p>
+  </div>
+</section>
+<!-- ===== PROJECTS-DIALOG ===== -->
+<section class="overlay" id="dlg-projects" hidden role="dialog" aria-modal="true" aria-labelledby="projects-title">
+  <div class="dialog">
+    <button class="close" type="button" data-close aria-label="Close dialog">X</button>
+    <h2 id="projects-title">PROJECTS</h2>
+    <div class="sub">THE WORKSHOP — WEB &amp; FULLSTACK</div>
+    <!-- SWAP: project cards (verbatim from spec) -->
+    <div class="card">
+      <h3>Nimbus Dashboard</h3>
+      <div class="desc">Realtime analytics SaaS with live charts and alerting.</div>
+      <div class="tags"><span class="tag">TypeScript</span><span class="tag">Node.js</span><span class="tag">React</span><span class="tag">PostgreSQL</span></div>
+      <div class="links"><a href="#" rel="noopener">GitHub</a><a href="#" rel="noopener">Live demo</a></div>
+    </div>
+    <div class="card">
+      <h3>ForgeAPI</h3>
+      <div class="desc">Developer-first API toolkit: CLI, interactive docs, instant playground.</div>
+      <div class="tags"><span class="tag">Go</span><span class="tag">Redis</span><span class="tag">Docker</span></div>
+      <div class="links"><a href="#" rel="noopener">GitHub</a></div>
+    </div>
+    <div class="card">
+      <h3>Trackr</h3>
+      <div class="desc">Offline-first collaborative habit tracker with CRDT sync.</div>
+      <div class="tags"><span class="tag">Vue</span><span class="tag">IndexedDB</span><span class="tag">CRDTs</span></div>
+      <div class="links"><a href="#" rel="noopener">GitHub</a><a href="#" rel="noopener">Live demo</a></div>
+    </div>
+  </div>
+</section>
+<!-- ===== GAMES-DIALOG ===== -->
+<section class="overlay" id="dlg-games" hidden role="dialog" aria-modal="true" aria-labelledby="games-title">
+  <div class="dialog">
+    <button class="close" type="button" data-close aria-label="Close dialog">X</button>
+    <h2 id="games-title">CARTRIDGE SHELF</h2>
+    <div class="sub">THE ARCADE — GAMES · PICK A CABINET</div>
+    <!-- SWAP: game cards (verbatim from spec) -->
+    <div class="card gamecard">
+      <div class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+          <rect x="3" y="3" width="1" height="1" fill="#e6e6f0"/><rect x="27" y="9" width="1" height="1" fill="#e6e6f0"/>
+          <rect x="6" y="27" width="1" height="1" fill="#9494ad"/><rect x="29" y="24" width="1" height="1" fill="#9494ad"/>
+          <rect x="2" y="20" width="1" height="1" fill="#9494ad"/>
+          <rect x="22" y="2" width="6" height="2" fill="#5b21b6"/><rect x="20" y="4" width="10" height="2" fill="#6d28d9"/><rect x="22" y="6" width="6" height="2" fill="#5b21b6"/>
+          <rect x="6" y="13" width="4" height="4" fill="#4b5563"/>
+          <rect x="2" y="14" width="4" height="2" fill="#fbbf24"/><rect x="0" y="14" width="2" height="2" fill="#fde68a"/>
+          <rect x="10" y="12" width="14" height="6" fill="#9ca3af"/>
+          <rect x="24" y="13" width="4" height="4" fill="#d1d5db"/><rect x="28" y="14" width="2" height="2" fill="#9ca3af"/>
+          <rect x="18" y="12" width="4" height="3" fill="#8b5cf6"/>
+          <rect x="10" y="8" width="4" height="4" fill="#7c3aed"/><rect x="10" y="18" width="4" height="4" fill="#7c3aed"/>
+          <rect x="13" y="15" width="9" height="1" fill="#6b7280"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Void Lander <span class="status jam">JAM RELEASE</span></h3>
+        <div class="desc">Co-op space-salvage roguelike. Loot, upgrade, don't die together.</div>
+        <div class="meta">Unity · C# · Game programmer &amp; TA — Ludum Dare 2025, 3rd place</div>
+        <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a></div>
+      </div>
+    </div>
+    <div class="card gamecard">
+      <div class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+          <rect x="14" y="2" width="4" height="2" fill="#8b5cf6"/><rect x="13" y="4" width="3" height="3" fill="#a78bfa"/>
+          <rect x="11" y="6" width="10" height="7" fill="#cbd5e1"/>
+          <rect x="13" y="9" width="6" height="2" fill="#0a0a0f"/><rect x="15" y="9" width="1" height="2" fill="#4ade80"/>
+          <rect x="10" y="13" width="12" height="9" fill="#94a3b8"/><rect x="10" y="18" width="12" height="2" fill="#7c3aed"/>
+          <rect x="11" y="22" width="4" height="6" fill="#64748b"/><rect x="17" y="22" width="4" height="6" fill="#64748b"/>
+          <rect x="4" y="13" width="5" height="8" fill="#7c3aed"/>
+          <rect x="6" y="14" width="1" height="6" fill="#fbbf24"/><rect x="4" y="16" width="5" height="1" fill="#fbbf24"/>
+          <rect x="26" y="4" width="2" height="12" fill="#e5e7eb"/>
+          <rect x="24" y="15" width="6" height="2" fill="#fbbf24"/><rect x="26" y="17" width="2" height="4" fill="#92400e"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Pixel Knights <span class="status dev">IN DEVELOPMENT</span></h3>
+        <div class="desc">Local co-op action platformer with shared-screen chaos.</div>
+        <div class="meta">Godot · GDScript · Solo dev (code, art, audio)</div>
+        <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a></div>
+      </div>
+    </div>
+    <div class="card gamecard">
+      <div class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+          <rect x="11" y="2" width="10" height="2" fill="#fbbf24"/>
+          <rect x="9" y="4" width="14" height="3" fill="#fb923c"/>
+          <rect x="10" y="7" width="12" height="2" fill="#f472b6"/>
+          <rect x="0" y="10" width="32" height="1" fill="#a855f7"/>
+          <rect x="0" y="11" width="32" height="21" fill="#0d0d15"/>
+          <rect x="0" y="11" width="2" height="21" fill="#7c3aed"/><rect x="30" y="11" width="2" height="21" fill="#7c3aed"/>
+          <rect x="15" y="13" width="2" height="2" fill="#fbbf24"/>
+          <rect x="15" y="18" width="2" height="2" fill="#fbbf24"/>
+          <rect x="12" y="17" width="8" height="3" fill="#a78bfa"/>
+          <rect x="9" y="20" width="14" height="5" fill="#8b5cf6"/>
+          <rect x="8" y="19" width="16" height="1" fill="#6d28d9"/>
+          <rect x="10" y="21" width="3" height="2" fill="#f43f5e"/><rect x="19" y="21" width="3" height="2" fill="#f43f5e"/>
+          <rect x="9" y="25" width="4" height="2" fill="#111827"/><rect x="19" y="25" width="4" height="2" fill="#111827"/>
+          <rect x="9" y="27" width="14" height="1" fill="#ec4899"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Neon Drift <span class="status proto">PROTOTYPE</span></h3>
+        <div class="desc">Synthwave racing prototype chasing the perfect drift feel.</div>
+        <div class="meta">Unreal · C++ / Blueprints · Gameplay + shader VFX</div>
+        <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a></div>
+      </div>
+    </div>
+    <div class="card gamecard">
+      <div class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+          <rect x="4" y="4" width="1" height="1" fill="#e6e6f0"/><rect x="27" y="8" width="1" height="1" fill="#e6e6f0"/><rect x="7" y="12" width="1" height="1" fill="#9494ad"/>
+          <rect x="14" y="3" width="4" height="4" fill="#a78bfa"/><rect x="15" y="4" width="2" height="2" fill="#e6e6f0"/>
+          <rect x="12" y="7" width="8" height="2" fill="#6d28d9"/><rect x="10" y="9" width="12" height="2" fill="#7c3aed"/>
+          <rect x="12" y="11" width="8" height="15" fill="#5b21b6"/>
+          <rect x="12" y="15" width="8" height="1" fill="#4c1d95"/><rect x="12" y="20" width="8" height="1" fill="#4c1d95"/>
+          <rect x="15" y="12" width="2" height="3" fill="#fbbf24"/>
+          <rect x="14" y="22" width="4" height="4" fill="#2e1065"/><rect x="15" y="23" width="2" height="3" fill="#fbbf24"/>
+          <rect x="6" y="26" width="20" height="2" fill="#1f2937"/>
+          <rect x="4" y="26" width="2" height="1" fill="#4ade80"/><rect x="26" y="26" width="2" height="1" fill="#4ade80"/>
+        </svg>
+      </div>
+      <div>
+        <h3>Spellforge TD <span class="status wip">WIP JAM PROTOTYPE</span></h3>
+        <div class="desc">Tower defense where you craft spells from node-based combos.</div>
+        <div class="meta">Unity · C# · Technical artist</div>
+        <div class="links"><a href="#" rel="noopener">itch.io</a><a href="#" rel="noopener">Trailer</a><a href="#" rel="noopener">Devlog</a></div>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:17px" class="cursor">[INSERT COIN TO CONTINUE... OR JUST CLOSE THIS CABINET]</p>
+  </div>
+</section>
+<!-- ===== CONTACT-DIALOG ===== -->
+<section class="overlay" id="dlg-contact" hidden role="dialog" aria-modal="true" aria-labelledby="contact-title">
+  <div class="dialog">
+    <button class="close" type="button" data-close aria-label="Close dialog">X</button>
+    <h2 id="contact-title">LET'S BUILD SOMETHING</h2>
+    <div class="sub">THE POST OFFICE — CONTACT</div>
+    <!-- SWAP: contact sub copy (verbatim from spec) -->
+    <p>Got a project, a jam team, or just want to argue about pixel art? My inbox is open.</p>
+    <!-- SWAP: contact form (non-functional, no backend) -->
+    <form id="contact-form" novalidate>
+      <div class="row">
+        <label for="cf-name">NAME</label>
+        <input id="cf-name" name="name" type="text" autocomplete="name" placeholder="Anonymous hero">
+      </div>
+      <div class="row">
+        <label for="cf-email">EMAIL</label>
+        <input id="cf-email" name="email" type="email" autocomplete="email" placeholder="you@quest.io">
+      </div>
+      <div class="row">
+        <label for="cf-message">MESSAGE</label>
+        <textarea id="cf-message" name="message" placeholder="Write your scroll..."></textarea>
+      </div>
+      <button class="pxbtn" type="submit">INSERT COIN → SEND</button>
+    </form>
+  </div>
+</section>
+</nav>
+<!-- ===== KONAMI ===== -->
+<div id="konami" hidden role="dialog" aria-modal="true" aria-label="Secret ending unlocked">
+  <h1>TRUE ENDING UNLOCKED</h1>
+  <!-- SWAP: secret golden statue + fake stats (easter egg payoff) -->
+  <svg width="120" height="150" viewBox="0 0 24 30" shape-rendering="crispEdges" aria-hidden="true" style="filter:drop-shadow(0 0 14px rgba(251,191,36,.55));image-rendering:pixelated">
+    <rect x="4" y="26" width="16" height="2" fill="#92400e"/>
+    <rect x="2" y="28" width="20" height="2" fill="#6b5312"/>
+    <rect x="8" y="14" width="8" height="12" fill="#fbbf24"/>
+    <rect x="6" y="20" width="12" height="6" fill="#f59e0b"/>
+    <rect x="9" y="6" width="6" height="6" fill="#fbbf24"/>
+    <rect x="10" y="8" width="4" height="3" fill="#0a0a0f"/>
+    <rect x="11" y="9" width="1" height="1" fill="#fde68a"/>
+    <rect x="16" y="8" width="2" height="6" fill="#fbbf24"/>
+    <rect x="16" y="2" width="2" height="6" fill="#fde68a"/>
+    <rect x="15" y="8" width="4" height="1" fill="#fde68a"/>
+  </svg>
+  <div class="stat">THE GOLDEN DEV ASCENDS · ALL ROADS LEAD TO SHIPPING</div>
+  <div class="stat">COFFEE CONSUMED: <b>9,482 LITERS</b></div>
+  <div class="stat">GAME JAMS SHIPPED: <b>27</b> · BUGS FIXED: <b>&infin;</b></div>
+  <div class="stat">SECRETS FOUND: <b id="konami-secrets">1/3</b></div>
+  <div class="esc">PRESS ESC — OR CLICK — TO RETURN TO THE OVERWORLD</div>
+</div>
+<!-- ===== TOAST ===== -->
+<div id="toast" hidden role="status" aria-live="polite">HP +1</div>
+<div id="cat-bubble" hidden aria-hidden="true">MRRP!</div>
+<footer id="site-footer">
+  &copy; 2026 Gianluigi — built with pixels &amp; coffee
+</footer>
+<script>
+(function(){
+'use strict';
+/* ================= WORLD CONSTANTS & MAP GENERATION ================= */
+var TW=16, MW=64, MH=40, WW=MW*TW, WH=MH*TW, Z=2; // tile=16 world px, zoom=2 screen px per world px
+var T={GRASS:0,G2:1,PATH:2,WATER:3,TREE:4,FLOWER:5,FENCE:6,SAND:7};
+var map=new Uint8Array(MW*MH), solid=new Uint8Array(MW*MH);
+function idx(x,y){return y*MW+x}
+function inB(x,y){return x>=0&&y>=0&&x<MW&&y<MH}
+function getT(x,y){return inB(x,y)?map[idx(x,y)]:T.TREE}
+var seed=20260624;
+function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff}
+function h2(x,y){var n=(x*374761393+y*668265263)|0;n=((n^(n>>>13))*1274126177)|0;return ((n^(n>>>16))>>>0)/4294967296}
+function setT(x,y,t){if(inB(x,y))map[idx(x,y)]=t}
+function walkable(x,y){return inB(x,y)&&!solid[idx(x,y)]}
+
+/* landmarks: bx,by = footprint top-left in tiles; door tile; front tile (interaction point) */
+var LANDMARKS=[
+ {id:'about',   bx:11,by:9, w:6, h:5, door:[13,13], front:[13,14], label:'ENTER THE COTTAGE',     dlg:'about'},
+ {id:'timeline',bx:44,by:6, w:10,h:9, door:[49,14], front:[49,15], label:'ENTER THE CASTLE',      dlg:'timeline'},
+ {id:'projects',bx:10,by:26,w:6, h:5, door:[12,26], front:[12,25], label:'ENTER THE WORKSHOP',    dlg:'projects'},
+ {id:'games',   bx:43,by:25,w:8, h:6, door:[47,25], front:[47,24], label:'ENTER THE ARCADE',      dlg:'games'},
+ {id:'contact', bx:30,by:31,w:4, h:3, door:[32,31], front:[32,30], label:'ENTER THE POST OFFICE', dlg:'contact'}
+];
+var SIGN={tx:34,ty:21,label:'READ THE SIGNPOST',dlg:'welcome'};
+var LAMPS=[[24,19],[40,21],[56,19],[8,21],[29,30]];
+var HEART_TILE={x:27,y:25};
+
+(function genMap(){
+ var x,y,i;
+ /* grass base with variation + sparse flowers */
+ for(y=0;y<MH;y++)for(x=0;x<MW;x++){
+   map[idx(x,y)] = h2(x,y)<0.14 ? T.G2 : T.GRASS;
+   if(h2(x*3+7,y*5+11)<0.028) map[idx(x,y)]=T.FLOWER;
+ }
+ /* pond (ellipse) with sand ring */
+ for(y=24;y<36;y++)for(x=15;x<30;x++){
+   var dx=(x-22)/4.6, dy=(y-30)/3.2, d=dx*dx+dy*dy;
+   if(d<=1) setT(x,y,T.WATER);
+   else if(d<=1.9 && getT(x,y)!==T.PATH) setT(x,y,T.SAND);
+ }
+ /* paths */
+ for(x=3;x<=60;x++) setT(x,20,T.PATH);            // main horizontal road
+ for(y=4;y<=30;y++) setT(32,y,T.PATH);            // main vertical road
+ for(y=14;y<=19;y++) setT(13,y,T.PATH);           // house
+ for(y=15;y<=19;y++) setT(49,y,T.PATH);           // castle
+ for(y=21;y<=25;y++) setT(12,y,T.PATH);           // workshop
+ for(y=21;y<=24;y++) setT(47,y,T.PATH);           // arcade
+ /* garden fence + flowers beside the cottage */
+ for(x=17;x<=21;x++){setT(x,10,T.FENCE);setT(x,13,T.FENCE);}
+ for(y=11;y<=12;y++){setT(17,y,T.FENCE);setT(21,y,T.FENCE);}
+ setT(18,11,T.FLOWER);setT(19,12,T.FLOWER);setT(20,11,T.FLOWER);
+ /* hidden-heart flower patch (south of crossroads, by the pond) */
+ for(y=24;y<=26;y++)for(x=25;x<=28;x++) if(getT(x,y)===T.GRASS||getT(x,y)===T.G2) setT(x,y,T.FLOWER);
+ /* building footprints -> solid */
+ LANDMARKS.forEach(function(b){
+   for(y=b.by;y<b.by+b.h;y++)for(x=b.bx;x<b.bx+b.w;x++) solid[idx(x,y)]=1;
+ });
+ /* lamps, signpost, mailbox */
+ LAMPS.forEach(function(p){solid[idx(p[0],p[1])]=1});
+ solid[idx(SIGN.tx,SIGN.ty)]=1;
+ solid[idx(33,30)]=1; // mailbox next to the post office
+ /* trees: border ring + scatter, kept away from buildings, entrances and roads */
+ function nearFeature(x,y){
+   var b,i2;
+   for(i2=0;i2<LANDMARKS.length;i2++){b=LANDMARKS[i2];
+     if(x>=b.bx-1&&x<b.bx+b.w+1&&y>=b.by-1&&y<b.by+b.h+1) return true;
+     if(Math.abs(x-b.front[0])<=1&&Math.abs(y-b.front[1])<=1) return true;
+   }
+   if(Math.abs(x-SIGN.tx)<=1&&Math.abs(y-SIGN.ty)<=1) return true;
+   if(x>=16&&x<=22&&y>=9&&y<=14) return true; // garden
+   if(Math.abs(x-HEART_TILE.x)<=2&&Math.abs(y-HEART_TILE.y)<=2) return true; // heart patch stays tree-free
+   return false;
+ }
+ for(y=0;y<MH;y++)for(x=0;x<MW;x++){
+   var t=getT(x,y);
+   if(t!==T.GRASS&&t!==T.G2&&t!==T.FLOWER) continue;
+   var border = x<2||x>=MW-2||y<2||y>=MH-2;
+   if(border || (!nearFeature(x,y) && h2(x*13+3,y*17+5)<0.06)) setT(x,y,T.TREE);
+ }
+ /* solidify terrain types */
+ for(i=0;i<MW*MH;i++){var tt=map[i];if(tt===T.TREE||tt===T.WATER||tt===T.FENCE) solid[i]=1;}
+})();
+/* ================= TERRAIN PRE-RENDER (offscreen, world resolution) ================= */
+var terrain=document.createElement('canvas');terrain.width=WW;terrain.height=WH;
+var tg=terrain.getContext('2d');
+function drawTree(g,px,py){
+  g.fillStyle='rgba(0,0,0,.30)';g.fillRect(px+2,py+13,12,3);
+  g.fillStyle='#3a2a1a';g.fillRect(px+6,py+9,4,7);
+  g.fillStyle='#1e3a2f';g.fillRect(px+1,py+3,14,9);
+  g.fillStyle='#27493a';g.fillRect(px+3,py+1,10,7);
+  g.fillStyle='#35604c';g.fillRect(px+4,py+2,3,2);g.fillRect(px+9,py+5,2,2);
+}
+function drawFlower(g,px,py,gold){
+  g.fillStyle='#2e4d40';g.fillRect(px+7,py+9,2,5);
+  g.fillStyle=gold?'#fbbf24':'#a78bfa';
+  g.fillRect(px+5,py+6,6,2);g.fillRect(px+7,py+4,2,6);
+  g.fillStyle=gold?'#e6e6f0':'#fbbf24';g.fillRect(px+7,py+6,2,2);
+}
+function drawFence(g,px,py){
+  g.fillStyle='#6b5a40';g.fillRect(px+2,py+3,3,11);g.fillRect(px+11,py+3,3,11);
+  g.fillStyle='#5b4a35';g.fillRect(px,py+5,16,2);
+  g.fillStyle='#4a3d2c';g.fillRect(px,py+10,16,2);
+}
+(function prerenderTerrain(){
+  var g=tg,x,y,s,t,px,py;
+  for(y=0;y<MH;y++)for(x=0;x<MW;x++){
+    t=getT(x,y);px=x*TW;py=y*TW;
+    var base=(t===T.G2||h2(x,y)<0.14)?'#191734':'#151329';
+    if(t===T.PATH)base='#3a3352';
+    else if(t===T.WATER)base='#171432';
+    else if(t===T.SAND)base='#3d3860';
+    g.fillStyle=base;g.fillRect(px,py,TW,TW);
+  }
+  for(y=0;y<MH;y++)for(x=0;x<MW;x++){
+    t=getT(x,y);px=x*TW;py=y*TW;
+    if(t===T.GRASS||t===T.G2){
+      g.fillStyle='#1e1b3e';
+      if(h2(x*5,y*3)<0.5)g.fillRect(px+2+((h2(x,y+9)*10)|0),py+3+((h2(x+4,y)*9)|0),2,1);
+      if(h2(x*7,y*11)<0.25)g.fillRect(px+((h2(x+1,y+2)*12)|0),py+((h2(x+3,y+5)*12)|0),1,2);
+    }else if(t===T.PATH){
+      g.fillStyle='#453d63';
+      for(s=0;s<4;s++)g.fillRect(px+1+((h2(x*9+s,y*4+s*3)*13)|0),py+1+((h2(x+s*2,y*8+s)*13)|0),2,1);
+      g.fillStyle='#2c2745';
+      if(getT(x,y-1)!==T.PATH)g.fillRect(px,py,TW,1);
+      if(getT(x,y+1)!==T.PATH)g.fillRect(px,py+TW-1,TW,1);
+      if(getT(x-1,y)!==T.PATH)g.fillRect(px,py,1,TW);
+      if(getT(x+1,y)!==T.PATH)g.fillRect(px+TW-1,py,1,TW);
+    }else if(t===T.WATER){
+      g.fillStyle='#1d1a40';
+      if(h2(x*3,y*13)<0.4)g.fillRect(px+2+((h2(x,y+40)*8)|0),py+2+((h2(x+9,y)*8)|0),5,2);
+      g.fillStyle='#100e26';
+      if(getT(x,y-1)!==T.WATER)g.fillRect(px,py,TW,2);
+      if(getT(x,y+1)!==T.WATER)g.fillRect(px,py+TW-2,TW,2);
+      if(getT(x-1,y)!==T.WATER)g.fillRect(px,py,2,TW);
+      if(getT(x+1,y)!==T.WATER)g.fillRect(px+TW-2,py,2,TW);
+    }else if(t===T.SAND){
+      g.fillStyle='#4a4470';
+      if(h2(x*11,y*7)<0.5)g.fillRect(px+((h2(x,y+21)*12)|0),py+((h2(x+6,y)*12)|0),2,1);
+    }else if(t===T.TREE){drawTree(g,px,py);}
+    else if(t===T.FLOWER){drawFlower(g,px,py,h2(x*17,y*19)<0.3);}
+    else if(t===T.FENCE){drawFence(g,px,py);}
+  }
+  /* hidden pixel heart among the flowers — discoverable, not obvious */
+  g.globalAlpha=0.8;g.fillStyle='#f87171';
+  var hp=[[1,0],[3,0],[0,1],[1,1],[2,1],[3,1],[4,1],[1,2],[2,2],[3,2],[2,3]];
+  for(var q=0;q<hp.length;q++)g.fillRect(HEART_TILE.x*TW+5+hp[q][0]*2,HEART_TILE.y*TW+5+hp[q][1]*2,2,2);
+  g.globalAlpha=1;
+})();
+/* ================= BUILDING ART (drawn per-frame in world px) ================= */
+var RM=false; // prefers-reduced-motion (set at boot)
+function setRM(){try{RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}}
+/* flickering lit window: halo + glass, violet/gold */
+function winLit(g,x,y,w,h,col,ph,t,amp){
+  var a=1;
+  if(!RM&&amp>0){a=0.84+0.16*Math.sin(t*2.7+ph*5);if(Math.sin(t*11.3+ph*17)>0.965)a-=0.3;}
+  a=Math.max(0.35,Math.min(1,a));
+  g.globalAlpha=0.16*a;g.fillStyle=col;g.fillRect(x-3,y-3,w+6,h+6);
+  g.globalAlpha=0.45*a;g.fillRect(x-1,y-1,w+2,h+2);
+  g.globalAlpha=1;g.fillStyle=col;g.fillRect(x,y,w,h);
+}
+
+function drawHouse(g,bx,by,t){
+  var W=96,H=80;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(bx+3,by+H-2,W-6,6);
+  /* roof (stepped) */
+  g.fillStyle='#7c3aed';
+  g.fillRect(bx+10,by+6,W-20,8);g.fillRect(bx+4,by+14,W-8,8);g.fillRect(bx,by+22,W,8);
+  g.fillStyle='#9d6ef7';g.fillRect(bx+12,by+7,W-24,2);
+  g.fillStyle='#5b21b6';g.fillRect(bx,by+28,W,3);
+  /* chimney */
+  g.fillStyle='#2e2440';g.fillRect(bx+66,by-2,10,14);
+  g.fillStyle='#3f3f5c';g.fillRect(bx+64,by-6,14,5);
+  /* walls + timbers */
+  g.fillStyle='#4c3a63';g.fillRect(bx+4,by+30,W-8,H-30);
+  g.fillStyle='#2e2440';
+  g.fillRect(bx+8,by+30,4,H-30);g.fillRect(bx+44,by+30,4,H-30);g.fillRect(bx+84,by+30,4,H-30);
+  g.fillRect(bx+4,by+50,W-8,3);
+  /* door (south face, tile 13,13) */
+  g.fillStyle='#2e2440';g.fillRect(bx+31,by+52,32,28);
+  g.fillStyle='#5b21b6';g.fillRect(bx+34,by+55,26,25);
+  g.fillStyle='#4c1d95';g.fillRect(bx+34,by+63,26,2);g.fillRect(bx+34,by+71,26,2);
+  g.fillStyle='#fbbf24';g.fillRect(bx+54,by+66,3,3);
+  g.fillStyle='#3f3f5c';g.fillRect(bx+30,by+76,34,4); /* step slab inside footprint */
+  /* violet lit windows + flower boxes */
+  g.fillStyle='#2e2440';g.fillRect(bx+10,by+36,18,16);g.fillRect(bx+68,by+36,18,16);
+  winLit(g,bx+12,by+38,14,12,'#a78bfa',1.3,t,1);
+  winLit(g,bx+70,by+38,14,12,'#a78bfa',4.1,t,1);
+  g.fillStyle='#2e2440';g.fillRect(bx+18,by+38,2,12);g.fillRect(bx+76,by+38,2,12);
+  g.fillStyle='#3a2a1a';g.fillRect(bx+9,by+52,20,3);g.fillRect(bx+67,by+52,20,3);
+  g.fillStyle='#fbbf24';g.fillRect(bx+12,by+50,2,2);g.fillRect(bx+22,by+50,2,2);
+  g.fillStyle='#a78bfa';g.fillRect(bx+70,by+50,2,2);g.fillRect(bx+80,by+50,2,2);
+}
+
+function drawCastle(g,bx,by,t){
+  var W=160,H=144;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(bx+3,by+H-2,W-6,7);
+  /* side towers + crenellations */
+  g.fillStyle='#4b4466';g.fillRect(bx,by+18,24,H-18);g.fillRect(bx+W-24,by+18,24,H-18);
+  g.fillStyle='#565073';
+  g.fillRect(bx,by+10,6,8);g.fillRect(bx+9,by+10,6,8);g.fillRect(bx+18,by+10,6,8);
+  g.fillRect(bx+W-24,by+10,6,8);g.fillRect(bx+W-15,by+10,6,8);g.fillRect(bx+W-6,by+10,6,8);
+  /* keep + crenellations */
+  g.fillStyle='#514a6e';g.fillRect(bx+24,by+30,W-48,H-30);
+  g.fillStyle='#5b5480';
+  for(var cx=24;cx<W-24;cx+=16)g.fillRect(bx+cx,by+22,8,8);
+  /* stone courses */
+  g.fillStyle='#443e5e';g.fillRect(bx+24,by+56,W-48,2);g.fillRect(bx+24,by+84,W-48,2);
+  /* central flag */
+  var fx=RM?0:Math.round(Math.sin(t*2.6)*1.5);
+  g.fillStyle='#9494ad';g.fillRect(bx+79,by+2,2,22);
+  g.fillStyle='#8b5cf6';g.fillRect(bx+81+fx,by+3,14,9);
+  g.fillStyle='#fbbf24';g.fillRect(bx+85+fx,by+6,4,3);
+  /* banners flanking the gate */
+  g.fillStyle='#8b5cf6';
+  g.fillRect(bx+56,by+42,10,26);g.fillRect(bx+58,by+68,6,3);g.fillRect(bx+60,by+71,2,3);
+  g.fillRect(bx+96,by+42,10,26);g.fillRect(bx+98,by+68,6,3);g.fillRect(bx+100,by+71,2,3);
+  g.fillStyle='#fbbf24';g.fillRect(bx+59,by+50,4,4);g.fillRect(bx+99,by+50,4,4);
+  /* keep windows (violet lit) */
+  g.fillStyle='#332e4d';g.fillRect(bx+38,by+44,14,18);g.fillRect(bx+108,by+44,14,18);
+  winLit(g,bx+40,by+46,10,14,'#a78bfa',2.7,t,1);
+  winLit(g,bx+110,by+46,10,14,'#a78bfa',5.9,t,1);
+  /* tower arrow slits */
+  g.fillStyle='#332e4d';g.fillRect(bx+9,by+40,6,12);g.fillRect(bx+W-15,by+40,6,12);
+  winLit(g,bx+10,by+42,4,8,'#a78bfa',3.4,t,0);
+  winLit(g,bx+W-14,by+42,4,8,'#a78bfa',6.2,t,0);
+  g.fillStyle='#332e4d';g.fillRect(bx+9,by+76,6,12);g.fillRect(bx+W-15,by+76,6,12);
+  winLit(g,bx+10,by+78,4,8,'#a78bfa',8.1,t,0);
+  winLit(g,bx+W-14,by+78,4,8,'#a78bfa',1.8,t,0);
+  /* gate (south face, tile 49,14 — glow from within) */
+  g.fillStyle='#332e4d';g.fillRect(bx+66,by+98,28,46);
+  g.fillStyle='#151122';g.fillRect(bx+69,by+101,22,43);
+  winLit(g,bx+71,by+118,18,26,'#7c3aed',2.2,t,0.6);
+  g.fillStyle='#241f38';
+  g.fillRect(bx+73,by+101,2,30);g.fillRect(bx+79,by+101,2,30);g.fillRect(bx+85,by+101,2,30);
+  g.fillRect(bx+69,by+110,22,2);
+  g.fillStyle='#3f3f5c';g.fillRect(bx+64,by+140,32,4); /* gate step */
+}
+function drawWorkshop(g,bx,by,t){
+  var W=96,H=80,i;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(bx+3,by+H-2,W-6,6);
+  /* chimney (smoke source at bx+78, by-4) */
+  g.fillStyle='#3f3f5c';g.fillRect(bx+72,by-2,12,16);
+  g.fillStyle='#26263a';g.fillRect(bx+70,by-6,16,5);
+  /* flat slate roof + walls */
+  g.fillStyle='#33334d';g.fillRect(bx,by,W,18);
+  g.fillStyle='#26263a';g.fillRect(bx,by+15,W,4);
+  g.fillStyle='#3f3f5c';g.fillRect(bx+3,by+2,W-6,2);
+  g.fillStyle='#4f4160';g.fillRect(bx+2,by+18,W-4,H-18);
+  g.fillStyle='#2e2440';g.fillRect(bx+2,by+18,4,H-18);g.fillRect(bx+W-6,by+18,4,H-18);
+  /* north entrance: canopy + door (door tile 12,26 — center bx+40) */
+  g.fillStyle='#7c3aed';g.fillRect(bx+22,by+14,36,6);
+  g.fillStyle='#a78bfa';
+  for(i=0;i<4;i++)g.fillRect(bx+25+i*8,by+14,4,6);
+  g.fillStyle='#5b21b6';g.fillRect(bx+22,by+19,36,2);
+  g.fillStyle='#2e2440';g.fillRect(bx+27,by+20,26,32);
+  g.fillStyle='#5b21b6';g.fillRect(bx+30,by+23,20,29);
+  g.fillStyle='#4c1d95';g.fillRect(bx+30,by+32,20,2);g.fillRect(bx+30,by+42,20,2);
+  g.fillStyle='#fbbf24';g.fillRect(bx+46,by+36,3,3);
+  /* forge window — strong gold flicker */
+  g.fillStyle='#2e2440';g.fillRect(bx+60,by+34,28,18);
+  winLit(g,bx+62,by+36,24,14,'#fbbf24',0.7,t,2.2);
+  g.fillStyle='#241f38';g.fillRect(bx+68,by+36,2,14);g.fillRect(bx+76,by+36,2,14);
+  /* side window */
+  g.fillStyle='#2e2440';g.fillRect(bx+10,by+36,16,12);
+  winLit(g,bx+12,by+38,12,8,'#a78bfa',3.3,t,1);
+  g.fillStyle='#2e2440';g.fillRect(bx+17,by+38,2,8);
+  /* anvil sign */
+  g.fillStyle='#fbbf24';g.fillRect(bx+9,by+53,22,18);
+  g.fillStyle='#2e2440';g.fillRect(bx+10,by+54,20,16);
+  g.fillStyle='#9494ad';g.fillRect(bx+13,by+58,14,3);g.fillRect(bx+18,by+61,4,3);g.fillRect(bx+14,by+64,12,2);
+}
+
+function drawArcade(g,bx,by,t){
+  var W=128,H=96,i,c,r;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(bx+3,by+H-2,W-6,7);
+  /* walls + roof band */
+  g.fillStyle='#241d3a';g.fillRect(bx+2,by+16,W-4,H-16);
+  g.fillStyle='#1a1530';g.fillRect(bx+2,by+64,W-4,2);g.fillRect(bx+2,by+16,3,H-16);g.fillRect(bx+W-5,by+16,3,H-16);
+  g.fillStyle='#1a1530';g.fillRect(bx,by,W,16);
+  g.fillStyle='#120e22';g.fillRect(bx,by+13,W,3);
+  /* marquee sign above the roof — halo + chasing lights + joystick */
+  g.globalAlpha=0.12;g.fillStyle='#8b5cf6';g.fillRect(bx+8,by-16,112,26);g.globalAlpha=1;
+  g.fillStyle='#120e22';g.fillRect(bx+14,by-10,100,16);
+  g.fillStyle='#7c3aed';
+  g.fillRect(bx+14,by-10,100,2);g.fillRect(bx+14,by+4,100,2);
+  g.fillRect(bx+14,by-10,2,16);g.fillRect(bx+112,by-10,2,16);
+  var chase=RM?0:Math.floor(t*6);
+  for(i=0;i<12;i++){
+    g.fillStyle=((i+chase)%2)?'#fbbf24':'#a78bfa';
+    g.fillRect(bx+18+i*8,by-11,3,3);g.fillRect(bx+18+i*8,by+2,3,3);
+  }
+  g.fillStyle='#8b5cf6';g.fillRect(bx+58,by-2,12,4);
+  g.fillStyle='#e6e6f0';g.fillRect(bx+63,by-7,2,5);
+  g.fillStyle='#fbbf24';g.fillRect(bx+62,by-9,4,3);
+  /* screen windows with slow-blinking pixel static */
+  g.fillStyle='#3f3f5c';g.fillRect(bx+13,by+29,28,22);g.fillRect(bx+87,by+29,28,22);
+  g.fillStyle='#0d0d15';g.fillRect(bx+14,by+30,26,20);g.fillRect(bx+88,by+30,26,20);
+  var pal=['#8b5cf6','#a78bfa','#fbbf24','#1a1530'],fb=Math.floor(t*1.5);
+  for(c=0;c<4;c++)for(r=0;r<3;r++){
+    g.fillStyle=pal[(h2(c*7+fb,r*13)*4)|0];
+    g.fillRect(bx+16+c*6,by+32+r*6,5,5);
+    g.fillStyle=pal[(h2(c*7+fb+9,r*13+4)*4)|0];
+    g.fillRect(bx+90+c*6,by+32+r*6,5,5);
+  }
+  /* north entrance: canopy + neon door frame (door tile 47,25 — center bx+72) */
+  g.fillStyle='#7c3aed';g.fillRect(bx+54,by+14,36,6);
+  g.fillStyle='#fbbf24';
+  for(i=0;i<4;i++)g.fillRect(bx+57+i*8,by+14,4,6);
+  g.fillStyle='#5b21b6';g.fillRect(bx+54,by+19,36,2);
+  g.globalAlpha=0.15;g.fillStyle='#8b5cf6';g.fillRect(bx+57,by+18,30,38);g.globalAlpha=1;
+  g.fillStyle='#151122';g.fillRect(bx+62,by+23,20,29);
+  var na=RM?1:0.78+0.22*Math.sin(t*3.1);
+  g.globalAlpha=na;g.fillStyle='#a78bfa';
+  g.fillRect(bx+62,by+23,20,2);g.fillRect(bx+62,by+23,2,29);g.fillRect(bx+80,by+23,2,29);
+  g.globalAlpha=1;
+  g.fillStyle='#7c3aed';g.fillRect(bx+62,by+48,20,4);
+  /* neon wall tubes + posters */
+  g.globalAlpha=0.15;g.fillStyle='#8b5cf6';g.fillRect(bx+4,by+54,11,40);g.fillRect(bx+113,by+54,11,40);g.globalAlpha=1;
+  g.fillStyle='#8b5cf6';g.fillRect(bx+8,by+56,3,36);g.fillRect(bx+117,by+56,3,36);
+  g.fillStyle='#7c3aed';g.fillRect(bx+46,by+70,10,14);
+  g.fillStyle='#fbbf24';g.fillRect(bx+49,by+74,4,4);
+  g.fillStyle='#a78bfa';g.fillRect(bx+74,by+70,10,14);
+  g.fillStyle='#241d3a';g.fillRect(bx+77,by+73,4,3);g.fillRect(bx+77,by+78,4,3);
+}
+
+function drawPost(g,bx,by,t){
+  var W=64,H=48,i;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(bx+3,by+H-2,W-6,5);
+  /* roof + light stone walls */
+  g.fillStyle='#5b21b6';g.fillRect(bx,by,W,14);
+  g.fillStyle='#4c1d95';g.fillRect(bx,by+11,W,3);
+  g.fillStyle='#7c3aed';g.fillRect(bx+2,by+2,W-4,2);
+  g.fillStyle='#b8b8d0';g.fillRect(bx+2,by+14,W-4,H-14);
+  g.fillStyle='#7c3aed';g.fillRect(bx+2,by+14,W-4,2);
+  /* north entrance (door tile 32,31 — center bx+40) */
+  g.fillStyle='#7c3aed';g.fillRect(bx+24,by+12,28,5);
+  g.fillStyle='#a78bfa';
+  for(i=0;i<3;i++)g.fillRect(bx+27+i*8,by+12,4,5);
+  g.fillStyle='#2e2440';g.fillRect(bx+30,by+16,20,26);
+  g.fillStyle='#5b21b6';g.fillRect(bx+33,by+19,14,23);
+  g.fillStyle='#fbbf24';g.fillRect(bx+43,by+30,2,2);
+  /* envelope icon on the wall */
+  g.fillStyle='#7c3aed';g.fillRect(bx+5,by+25,24,16);
+  g.fillStyle='#e6e6f0';g.fillRect(bx+6,by+26,22,14);
+  g.fillStyle='#7c3aed';
+  g.fillRect(bx+8,by+28,2,2);g.fillRect(bx+10,by+30,2,2);g.fillRect(bx+12,by+32,2,2);
+  g.fillRect(bx+18,by+32,2,2);g.fillRect(bx+20,by+30,2,2);g.fillRect(bx+22,by+28,2,2);
+  g.fillStyle='#fbbf24';g.fillRect(bx+15,by+28,4,2);
+}
+
+function drawMailbox(g,px,py){
+  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(px+2,py+14,14,3);
+  g.fillStyle='#4c1d95';g.fillRect(px+6,py+8,4,9);
+  g.fillStyle='#8b5cf6';g.fillRect(px,py,16,9);
+  g.fillStyle='#a78bfa';g.fillRect(px+2,py-2,12,2);
+  g.fillStyle='#241f38';g.fillRect(px+3,py+3,10,2);
+  g.fillStyle='#fbbf24';g.fillRect(px+13,py-5,3,7);
+}
+
+function drawSign(g,px,py){
+  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(px+2,py+13,12,3);
+  g.fillStyle='#6b4a2f';g.fillRect(px+6,py+4,4,12);
+  g.fillStyle='#4a331f';g.fillRect(px+9,py+4,1,12);
+  g.fillStyle='#3f2f1e';g.fillRect(px-2,py-1,20,10);
+  g.fillStyle='#7c5a3a';g.fillRect(px-1,py,18,8);
+  g.fillStyle='#fbbf24';g.fillRect(px+2,py+3,9,2);g.fillRect(px+11,py+2,2,4);
+}
+
+function drawLamp(g,px,py,t,ph){
+  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(px+3,py+13,10,3);
+  g.fillStyle='#26263a';g.fillRect(px+7,py+2,3,13);
+  g.fillStyle='#1f1f33';g.fillRect(px+5,py+13,7,3);
+  g.fillStyle='#3f3f5c';g.fillRect(px+4,py-2,9,6);
+  winLit(g,px+5,py-1,7,4,'#fbbf24',ph,t,0.7);
+  g.globalAlpha=0.10;g.fillStyle='#fbbf24';g.fillRect(px-3,py+8,22,9);g.globalAlpha=1;
+}
+/* ================= ENTITIES: PLAYER, CAT, PARTICLES, PATHFINDING ================= */
+var PSPEED=95; /* world px per second */
+var player={x:32*TW+8,y:20*TW+8,dir:'down',frame:0,walkT:0,moving:false,path:null,pendingOpen:null};
+var cat={x:520,y:328,dir:1,meows:0,target:null,moveT:1,teleT:16};
+var smoke=[],sparks=[],flies=[],smokeT=0;
+var SMOKE_SRC={x:10*TW+78,y:26*TW-4}; /* workshop chimney top */
+
+function pcollide(px,py){
+  var x0=px-5,x1=px+5,y0=py-3,y1=py+3;
+  if(x0<2||y0<2||x1>WW-2||y1>WH-2)return true;
+  return !!(solid[idx((x0/TW)|0,(y0/TW)|0)]||solid[idx((x1/TW)|0,(y0/TW)|0)]||
+            solid[idx((x0/TW)|0,(y1/TW)|0)]||solid[idx((x1/TW)|0,(y1/TW)|0)]);
+}
+function bfs(sx,sy,tx,ty){
+  if(!walkable(tx,ty))return null;
+  if(sx===tx&&sy===ty)return[];
+  var prev=new Int32Array(MW*MH).fill(-1),q=[idx(sx,sy)],head=0,goal=idx(tx,ty);
+  prev[idx(sx,sy)]=idx(sx,sy);
+  while(head<q.length){
+    var c=q[head++];if(c===goal)break;
+    var cx=c%MW,cy=(c/MW)|0;
+    var n=[[cx,cy-1],[cx,cy+1],[cx-1,cy],[cx+1,cy]];
+    for(var i=0;i<4;i++){
+      if(walkable(n[i][0],n[i][1])){var ni=idx(n[i][0],n[i][1]);if(prev[ni]===-1){prev[ni]=c;q.push(ni);}}
+    }
+  }
+  if(prev[goal]===-1)return null;
+  var path=[],c2=goal;
+  while(c2!==idx(sx,sy)){path.push({x:c2%MW,y:(c2/MW)|0});c2=prev[c2];}
+  path.reverse();return path;
+}
+function nearestWalkable(x,y){
+  if(walkable(x,y))return{x:x,y:y};
+  for(var r=1;r<=5;r++)for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+    if(walkable(x+dx,y+dy))return{x:x+dx,y:y+dy};
+  }
+  return null;
+}
+function randWalk(minDist){
+  for(var tries=0;tries<200;tries++){
+    var x=2+((Math.random()*(MW-4))|0),y=2+((Math.random()*(MH-4))|0);
+    if(!walkable(x,y))continue;
+    if(minDist&&Math.abs(x*TW+8-player.x)<minDist&&Math.abs(y*TW+8-player.y)<minDist)continue;
+    return{x:x,y:y};
+  }
+  return{x:32,y:20};
+}
+function updatePlayer(dt,canMove){
+  var dx=0,dy=0;
+  if(canMove){
+    if(keys.up)dy-=1;if(keys.down)dy+=1;if(keys.left)dx-=1;if(keys.right)dx+=1;
+  }
+  if(dx||dy){player.path=null;player.pendingOpen=null;}
+  if(!canMove){player.path=null;player.pendingOpen=null;}
+  var vx=0,vy=0;
+  if(dx||dy){
+    var m=Math.sqrt(dx*dx+dy*dy);vx=dx/m*PSPEED;vy=dy/m*PSPEED;
+    player.dir=Math.abs(dx)>=Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+  }else if(player.path&&player.path.length){
+    var wp=player.path[0],ddx=wp.x*TW+8-player.x,ddy=wp.y*TW+8-player.y,d=Math.sqrt(ddx*ddx+ddy*ddy);
+    if(d<3){
+      player.path.shift();
+      if(!player.path.length){player.path=null;
+        if(player.pendingOpen){var p=player.pendingOpen;player.pendingOpen=null;openDialog(p);}
+      }
+    }else{
+      vx=ddx/d*PSPEED;vy=ddy/d*PSPEED;
+      player.dir=Math.abs(ddx)>Math.abs(ddy)?(ddx<0?'left':'right'):(ddy<0?'up':'down');
+    }
+  }
+  player.moving=!!(vx||vy);
+  if(player.moving){
+    player.walkT+=dt;
+    var nx=player.x+vx*dt,ny=player.y+vy*dt;
+    if(!pcollide(nx,player.y))player.x=nx;
+    if(!pcollide(player.x,ny))player.y=ny;
+    player.frame=Math.floor(player.walkT*7)%2;
+  }else{player.walkT=0;player.frame=0;}
+}
+function updateCat(dt){
+  cat.teleT-=dt;
+  if(cat.teleT<=0){
+    burstSparks(cat.x,cat.y-4,'#a78bfa',8);
+    var p=randWalk(260);cat.x=p.x*TW+8;cat.y=p.y*TW+8;cat.target=null;cat.teleT=14+Math.random()*12;
+    burstSparks(cat.x,cat.y-4,'#fbbf24',6);
+  }
+  if(cat.target){
+    var tx=cat.target.x*TW+8,ty=cat.target.y*TW+8,ddx=tx-cat.x,ddy=ty-cat.y,d=Math.sqrt(ddx*ddx+ddy*ddy);
+    if(d<2){cat.target=null;cat.moveT=1.2+Math.random()*2.4;}
+    else{cat.x+=ddx/d*34*dt;cat.y+=ddy/d*34*dt;if(Math.abs(ddx)>1)cat.dir=ddx>0?1:-1;}
+  }else{
+    cat.moveT-=dt;
+    if(cat.moveT<=0){
+      var p2=randWalk(0);
+      if(Math.abs(p2.x*TW+8-cat.x)<130&&Math.abs(p2.y*TW+8-cat.y)<130)cat.target=p2;
+      cat.moveT=1+Math.random()*2;
+    }
+  }
+}
+function burstSparks(x,y,col,n){
+  if(RM)return;
+  for(var i=0;i<n;i++){var a=Math.random()*6.28,s=20+Math.random()*40;
+    sparks.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-15,life:0.7,max:0.7,col:col});}
+}
+(function initFlies(){
+  for(var i=0;i<26;i++)flies.push({x:Math.random()*WW,y:Math.random()*WH,
+    ph:Math.random()*6.28,sp:0.4+Math.random()*0.9,col:h2(i,7)<0.6?'#fbbf24':'#a78bfa'});
+})();
+function updateParticles(dt,t){
+  var i;
+  if(!RM){
+    smokeT-=dt;
+    if(smokeT<=0){smokeT=0.45;smoke.push({x:SMOKE_SRC.x,y:SMOKE_SRC.y,vy:-8-Math.random()*5,life:2.6,max:2.6,r:2});}
+    for(i=smoke.length-1;i>=0;i--){var p=smoke[i];p.y+=p.vy*dt;p.x+=Math.sin(t*1.3+p.life*2)*5*dt;p.r+=dt*1.7;p.life-=dt;if(p.life<=0)smoke.splice(i,1);}
+    for(i=sparks.length-1;i>=0;i--){var s=sparks[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=40*dt;s.life-=dt;if(s.life<=0)sparks.splice(i,1);}
+    for(i=0;i<flies.length;i++){var f=flies[i];
+      f.x+=Math.sin(t*f.sp+f.ph)*9*dt;f.y+=Math.cos(t*f.sp*0.8+f.ph*2)*7*dt;
+      if(f.x<4)f.x=WW-4;if(f.x>WW-4)f.x=4;if(f.y<4)f.y=WH-4;if(f.y>WH-4)f.y=4;}
+  }
+}
+function drawSmoke(g){
+  for(var i=0;i<smoke.length;i++){var p=smoke[i];
+    g.globalAlpha=0.26*(p.life/p.max);g.fillStyle='#6b6b8a';
+    g.fillRect(Math.round(p.x-p.r),Math.round(p.y-p.r),Math.round(p.r*2),Math.round(p.r*2));}
+  g.globalAlpha=1;
+}
+function drawSparks(g){
+  for(var i=0;i<sparks.length;i++){var s=sparks[i];
+    g.globalAlpha=Math.max(0,s.life/s.max);g.fillStyle=s.col;
+    g.fillRect(Math.round(s.x),Math.round(s.y),2,2);}
+  g.globalAlpha=1;
+}
+function drawFlies(g,t){
+  if(RM)return;
+  for(var i=0;i<flies.length;i++){var f=flies[i];
+    var a=0.35+0.65*Math.abs(Math.sin(t*2+f.ph));
+    g.globalAlpha=a*0.18;g.fillStyle=f.col;g.fillRect(Math.round(f.x)-2,Math.round(f.y)-2,6,6);
+    g.globalAlpha=a;g.fillRect(Math.round(f.x),Math.round(f.y),2,2);}
+  g.globalAlpha=1;
+}
+function drawCat(g,t){
+  var px=Math.round(cat.x),py=Math.round(cat.y),hx=cat.dir>0?px+3:px-8;
+  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(px-5,py+1,11,3);
+  var wag=RM?0:Math.round(Math.sin(t*4)*1);
+  g.fillStyle='#514a6e';
+  g.fillRect(cat.dir>0?px-8:px+6,py-6+wag,2,5);           /* tail */
+  g.fillRect(px-5,py-4,11,5);                              /* body */
+  g.fillRect(hx,py-8,5,5);                                 /* head */
+  g.fillRect(hx,py-10,2,2);g.fillRect(hx+3,py-10,2,2);    /* ears */
+  g.fillStyle='#fbbf24';g.fillRect(cat.dir>0?hx+3:hx+1,py-6,1,1); /* eye */
+}
+function drawPlayer(g){
+  var px=Math.round(player.x),py=Math.round(player.y),f=player.frame,d=player.dir;
+  var lift=(player.moving&&f)?-1:0;
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(px-5,py+1,10,3);
+  g.fillStyle='#2e2440'; /* legs — 2-frame walk cycle */
+  if(d==='left'||d==='right'){
+    if(f){g.fillRect(px-3,py-4,3,5);g.fillRect(px+1,py-5,3,6);}
+    else{g.fillRect(px-3,py-5,3,6);g.fillRect(px+1,py-4,3,5);}
+  }else{
+    if(f){g.fillRect(px-4,py-4,3,5);g.fillRect(px+2,py-5,3,6);}
+    else{g.fillRect(px-4,py-5,3,6);g.fillRect(px+2,py-4,3,5);}
+  }
+  g.fillStyle='#5b21b6';g.fillRect(px-5,py-11+lift,10,7); /* tunic */
+  g.fillStyle='#7c3aed';g.fillRect(px-5,py-11+lift,10,2);
+  g.fillStyle='#fbbf24';g.fillRect(px-1,py-8+lift,2,2);   /* belt buckle */
+  g.fillStyle='#a78bfa';                                    /* code-book on hip */
+  g.fillRect(d==='left'?px+4:px-7,py-10+lift,3,5);
+  g.fillStyle='#7c3aed';g.fillRect(px-5,py-18+lift,10,8); /* hood */
+  g.fillStyle='#8b5cf6';g.fillRect(px-4,py-18+lift,8,2);
+  if(d==='down'){
+    g.fillStyle='#e8c39e';g.fillRect(px-3,py-15+lift,6,4);
+    g.fillStyle='#0a0a0f';g.fillRect(px-2,py-14+lift,1,2);g.fillRect(px+1,py-14+lift,1,2);
+  }else if(d==='up'){
+    g.fillStyle='#6d28d9';g.fillRect(px-4,py-16+lift,8,5);
+  }else{
+    g.fillStyle='#e8c39e';g.fillRect(d==='left'?px-4:px,py-15+lift,4,4);
+    g.fillStyle='#0a0a0f';g.fillRect(d==='left'?px-3:px+2,py-14+lift,1,2);
+  }
+}
+/* ================= CAMERA, RENDER, MAIN LOOP ================= */
+var cv=document.getElementById('world'),ctx=cv.getContext('2d');
+var promptEl=document.getElementById('prompt'),promptText=document.getElementById('prompt-text');
+var DRAW={about:drawHouse,timeline:drawCastle,projects:drawWorkshop,games:drawArcade,contact:drawPost};
+var cam={x:0,y:0},viewW=720,viewH=400,cssW=1440,cssH=800,DPR=1;
+var running=true,lastT=0;
+
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cssW=window.innerWidth;cssH=window.innerHeight;
+  cv.width=Math.round(cssW*DPR);cv.height=Math.round(cssH*DPR);
+  cv.style.width=cssW+'px';cv.style.height=cssH+'px';
+  viewW=cssW/Z;viewH=cssH/Z;
+  ctx.imageSmoothingEnabled=false;
+}
+function updateCam(dt){
+  var tx=player.x-viewW/2,ty=player.y-viewH/2;
+  tx=Math.max(0,Math.min(WW-viewW,tx));ty=Math.max(0,Math.min(WH-viewH,ty));
+  if(WW<viewW)tx=(WW-viewW)/2;
+  if(WH<viewH)ty=(WH-viewH)/2;
+  var k=RM?1:Math.min(1,dt*6);
+  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+}
+function render(t){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,cssW,cssH);
+  ctx.save();
+  ctx.scale(Z,Z);ctx.translate(-Math.round(cam.x),-Math.round(cam.y));
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(terrain,0,0);
+  /* water shimmer on visible tiles */
+  if(!RM){
+    var x0=Math.max(0,Math.floor(cam.x/TW)),x1=Math.min(MW-1,Math.ceil((cam.x+viewW)/TW));
+    var y0=Math.max(0,Math.floor(cam.y/TW)),y1=Math.min(MH-1,Math.ceil((cam.y+viewH)/TW));
+    var fr=Math.floor(t*3);
+    ctx.fillStyle='#3b3670';
+    for(var y=y0;y<=y1;y++)for(var x=x0;x<=x1;x++){
+      if(getT(x,y)===T.WATER&&(x*73+y*151+fr*31)%19===0)
+        ctx.fillRect(x*TW+3+((h2(x,fr)*8)|0),y*TW+4+((h2(y,fr)*6)|0),4,1);
+    }
+  }
+  /* y-sorted drawables: structures, decor, entities */
+  var items=[];
+  LANDMARKS.forEach(function(b){
+    items.push({y:b.by*TW+b.h*TW,f:function(){DRAW[b.id](ctx,b.bx*TW,b.by*TW,t);}});
+  });
+  items.push({y:SIGN.ty*TW+TW,f:function(){drawSign(ctx,SIGN.tx*TW,SIGN.ty*TW);}});
+  LAMPS.forEach(function(L){items.push({y:L[1]*TW+TW,f:function(){drawLamp(ctx,L[0]*TW,L[1]*TW,t,L[0]*0.7+L[1]*1.3);}});});
+  items.push({y:31*TW,f:function(){drawMailbox(ctx,33*TW,30*TW);}});
+  items.push({y:cat.y,f:function(){drawCat(ctx,t);}});
+  items.push({y:player.y,f:function(){drawPlayer(ctx);}});
+  items.sort(function(a,b){return a.y-b.y;});
+  for(var i=0;i<items.length;i++)items[i].f();
+  drawSmoke(ctx);drawSparks(ctx);drawFlies(ctx,t);
+  ctx.restore();
+  /* night vignette (screen space) */
+  var gr=ctx.createRadialGradient(cssW/2,cssH/2,Math.min(cssW,cssH)*0.35,cssW/2,cssH/2,Math.max(cssW,cssH)*0.78);
+  gr.addColorStop(0,'rgba(10,10,15,0)');gr.addColorStop(1,'rgba(10,10,15,0.5)');
+  ctx.fillStyle=gr;ctx.fillRect(0,0,cssW,cssH);
+}
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!running){lastT=ts;return;}
+  var dt=Math.min(0.05,(ts-lastT)/1000)||0;lastT=ts;
+  var t=ts/1000;
+  updatePlayer(dt,started&&!anyOverlayOpen());
+  updateCat(dt);
+  updateParticles(dt,t);
+  updateCam(dt);
+  render(t);
+  updatePrompt();
+}
+document.addEventListener('visibilitychange',function(){
+  running=!document.hidden;
+  if(running)lastT=performance.now();
+});
+/* ================= CONTEXTUAL INTERACTION PROMPT ================= */
+var curPrompt=null;
+function findInteractable(){
+  if(!started||anyOverlayOpen())return null;
+  var best=null,bd=1e9,i;
+  for(i=0;i<LANDMARKS.length;i++){
+    var b=LANDMARKS[i];
+    var d=Math.abs(player.x-(b.front[0]*TW+8))+Math.abs(player.y-(b.front[1]*TW+8));
+    if(d<52&&d<bd){bd=d;best={label:b.label,dlg:b.dlg};}
+  }
+  var ds=Math.abs(player.x-(SIGN.tx*TW+8))+Math.abs(player.y-(SIGN.ty*TW+8));
+  if(ds<44&&ds<bd)best={label:SIGN.label,dlg:SIGN.dlg};
+  return best;
+}
+function updatePrompt(){
+  curPrompt=findInteractable();
+  if(curPrompt){promptText.textContent=curPrompt.label;promptEl.hidden=false;}
+  else promptEl.hidden=true;
+}
+/* ================= GAME STATE, DIALOGS, EASTER EGGS ================= */
+var started=false,keys={up:false,down:false,left:false,right:false};
+var openDlg=null,lastFocus=null,hp=0;
+var secrets={heart:false,cat:false,konami:false};
+var toastTimer=0,bubbleTimer=0;
+var toastEl=document.getElementById('toast');
+var konamiEl=document.getElementById('konami');
+var titleEl=document.getElementById('titlecard');
+var catBubbleEl=document.getElementById('cat-bubble');
+var heartEls=document.querySelectorAll('#hearts svg');
+
+function anyOverlayOpen(){
+  return openDlg!==null||!konamiEl.hidden||!titleEl.classList.contains('hidden');
+}
+function focusables(el){
+  return el.querySelectorAll('button,a[href],input,textarea,[tabindex]:not([tabindex="-1"])');
+}
+function openDialog(id){
+  var el=document.getElementById('dlg-'+id);
+  if(!el)return;
+  if(openDlg)openDlg.hidden=true;else lastFocus=document.activeElement;
+  openDlg=el;el.hidden=false;
+  var f=focusables(el);if(f.length)f[0].focus();
+  promptEl.hidden=true;curPrompt=null;
+}
+function closeDialog(){
+  if(!openDlg)return;
+  openDlg.hidden=true;openDlg=null;
+  if(lastFocus&&typeof lastFocus.focus==='function')lastFocus.focus();
+  lastFocus=null;
+}
+/* dialog wiring: close buttons, cross-open links, backdrop click, Tab focus trap */
+document.addEventListener('click',function(e){
+  var c=e.target.closest&&e.target.closest('[data-close]');
+  if(c){closeDialog();return;}
+  var o=e.target.closest&&e.target.closest('[data-open]');
+  if(o){e.preventDefault();openDialog(o.getAttribute('data-open'));}
+});
+Array.prototype.forEach.call(document.querySelectorAll('.overlay'),function(ov){
+  ov.addEventListener('keydown',function(e){
+    if(e.key!=='Tab')return;
+    var f=Array.prototype.slice.call(focusables(ov));
+    if(!f.length)return;
+    var first=f[0],last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  });
+  ov.addEventListener('click',function(e){if(e.target===ov)closeDialog();});
+});
+/* title card: press any key / click / Enter / Space */
+function dismissTitle(){
+  if(started)return;
+  started=true;
+  titleEl.classList.add('hidden');
+  openDialog('welcome');
+}
+titleEl.addEventListener('click',dismissTitle);
+titleEl.addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();dismissTitle();}
+});
+/* toast + HP hearts */
+function showToast(msg){
+  toastEl.textContent=msg;
+  toastEl.hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toastEl.hidden=true;},2400);
+}
+function setHp(n){
+  hp=Math.max(0,Math.min(3,n));
+  for(var i=0;i<heartEls.length;i++)heartEls[i].classList.toggle('empty',i>=hp);
+  document.getElementById('hearts').setAttribute('aria-label','HP: '+hp+' of 3');
+}
+function heartFound(){
+  if(secrets.heart)return;
+  secrets.heart=true;
+  setHp(hp+1);
+  burstSparks(HEART_TILE.x*TW+8,HEART_TILE.y*TW+8,'#f87171',10);
+  showToast('HP +1 — hidden pixel heart found!');
+}
+/* konami code → TRUE ENDING */
+var KONAMI=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+var kIdx=0;
+function secretCount(){var n=0;for(var k in secrets)if(secrets[k])n++;return n;}
+function handleKonami(key){
+  var k=key.length===1?key.toLowerCase():key;
+  if(k===KONAMI[kIdx]){
+    kIdx++;
+    if(kIdx===KONAMI.length){kIdx=0;unlockTrueEnding();}
+  }else kIdx=(k===KONAMI[0])?1:0;
+}
+function unlockTrueEnding(){
+  secrets.konami=true;
+  document.getElementById('konami-secrets').textContent=secretCount()+'/3';
+  if(openDlg)closeDialog();
+  konamiEl.hidden=false;
+  konamiEl.setAttribute('tabindex','-1');
+  konamiEl.focus();
+  setHp(3);
+}
+function closeKonami(){konamiEl.hidden=true;}
+konamiEl.addEventListener('click',closeKonami);
+konamiEl.addEventListener('keydown',function(e){if(e.key==='Escape')closeKonami();});
+/* hit-glitch on name/logo (hover glitch is CSS) */
+Array.prototype.forEach.call(document.querySelectorAll('.glitch-target'),function(el){
+  el.addEventListener('click',function(){
+    el.classList.remove('glitching');
+    void el.offsetWidth;
+    el.classList.add('glitching');
+    setTimeout(function(){el.classList.remove('glitching');},700);
+  });
+});
+/* ================= INPUT: KEYBOARD, POINTER, CTAS, FORM ================= */
+var KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+window.addEventListener('keydown',function(e){
+  if(!started){
+    if(e.key==='Tab')return;
+    dismissTitle();
+    return;
+  }
+  if(e.key==='Escape'){
+    if(!konamiEl.hidden){closeKonami();e.preventDefault();}
+    else if(openDlg){closeDialog();e.preventDefault();}
+    return;
+  }
+  if(anyOverlayOpen())return;
+  handleKonami(e.key);
+  var m=KEYMAP[e.code];
+  if(m){keys[m]=true;e.preventDefault();return;}
+  var tgt=e.target,onUI=tgt&&tgt.closest&&tgt.closest('button,a,input,textarea,select');
+  if(e.key==='e'||e.key==='E'||e.key===' '||e.key==='Enter'){
+    if(!onUI&&curPrompt){openDialog(curPrompt.dlg);e.preventDefault();}
+    else if(e.key===' '&&!onUI)e.preventDefault();
+  }
+});
+window.addEventListener('keyup',function(e){var m=KEYMAP[e.code];if(m)keys[m]=false;});
+window.addEventListener('blur',function(){keys.up=keys.down=keys.left=keys.right=false;});
+
+/* click / tap on the world: cat > heart > landmark > sign > walk-to-tile */
+cv.addEventListener('click',function(e){
+  if(!started||anyOverlayOpen())return;
+  var rect=cv.getBoundingClientRect();
+  var wx=cam.x+(e.clientX-rect.left)/Z,wy=cam.y+(e.clientY-rect.top)/Z;
+  if(Math.abs(wx-cat.x)<13&&Math.abs(wy-(cat.y-4))<13){meow();return;}
+  if(!secrets.heart){
+    var htx=HEART_TILE.x*TW+8,hty=HEART_TILE.y*TW+8;
+    if(Math.abs(wx-htx)<15&&Math.abs(wy-hty)<15){heartFound();return;}
+  }
+  var tx=Math.floor(wx/TW),ty=Math.floor(wy/TW);
+  var ptile={x:(player.x/TW)|0,y:(player.y/TW)|0},i,b;
+  for(i=0;i<LANDMARKS.length;i++){
+    b=LANDMARKS[i];
+    var inFoot=tx>=b.bx&&tx<b.bx+b.w&&ty>=b.by&&ty<b.by+b.h;
+    var inFront=Math.abs(tx-b.front[0])<=1&&Math.abs(ty-b.front[1])<=1;
+    if(inFoot||inFront){
+      var fd=Math.abs(player.x-(b.front[0]*TW+8))+Math.abs(player.y-(b.front[1]*TW+8));
+      if(fd<52){openDialog(b.dlg);}
+      else{
+        var p=bfs(ptile.x,ptile.y,b.front[0],b.front[1]);
+        if(p){player.path=p;player.pendingOpen=b.dlg;}
+      }
+      return;
+    }
+  }
+  if(tx===SIGN.tx&&ty===SIGN.ty){
+    var ds=Math.abs(player.x-(SIGN.tx*TW+8))+Math.abs(player.y-(SIGN.ty*TW+8));
+    if(ds<44){openDialog(SIGN.dlg);}
+    else{
+      var nws=nearestWalkable(SIGN.tx,SIGN.ty+1)||nearestWalkable(SIGN.tx,SIGN.ty-1);
+      if(nws){var p2=bfs(ptile.x,ptile.y,nws.x,nws.y);if(p2){player.path=p2;player.pendingOpen=SIGN.dlg;}}
+    }
+    return;
+  }
+  if(walkable(tx,ty)){
+    var p3=bfs(ptile.x,ptile.y,tx,ty);
+    if(p3){player.path=p3;player.pendingOpen=null;}
+  }else{
+    var nw=nearestWalkable(tx,ty);
+    if(nw){var p4=bfs(ptile.x,ptile.y,nw.x,nw.y);if(p4)player.path=p4;}
+  }
+});
+
+/* hidden pixel cat reaction */
+function meow(){
+  cat.meows++;
+  var rect=cv.getBoundingClientRect();
+  var sx=(cat.x-cam.x)*Z+rect.left,sy=(cat.y-22-cam.y)*Z+rect.top;
+  catBubbleEl.textContent=cat.meows<3?('MRRP!  ×'+cat.meows):'PURR... HP +1';
+  catBubbleEl.style.left=Math.max(8,Math.min(window.innerWidth-150,sx))+'px';
+  catBubbleEl.style.top=Math.max(8,sy)+'px';
+  catBubbleEl.hidden=false;
+  clearTimeout(bubbleTimer);
+  bubbleTimer=setTimeout(function(){catBubbleEl.hidden=true;},1700);
+  burstSparks(cat.x,cat.y-6,'#fbbf24',5);
+  if(cat.meows===3){
+    secrets.cat=true;
+    setHp(hp+1);
+    showToast('The overworld cat approves — HP +1!');
+  }else{
+    var p=randWalk(150);
+    cat.x=p.x*TW+8;cat.y=p.y*TW+8;cat.target=null;cat.teleT=12+Math.random()*10;
+  }
+}
+
+/* HUD CTAs open dialogs directly */
+document.getElementById('cta-projects').addEventListener('click',function(){openDialog('projects');});
+document.getElementById('cta-contact').addEventListener('click',function(){openDialog('contact');});
+
+/* non-functional contact form */
+document.getElementById('contact-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  showToast('INSERT COIN ACCEPTED — message sent to the pixel post office');
+  this.reset();
+});
+
+/* ================= BOOT ================= */
+setRM();
+resize();
+window.addEventListener('resize',resize);
+var catSpawn=randWalk(240);
+cat.x=catSpawn.x*TW+8;cat.y=catSpawn.y*TW+8;
+setHp(0);
+updateCam(1); /* snap camera onto the spawn crossroads */
+lastT=performance.now();
+requestAnimationFrame(frame);
+})();
+</script>
+
+<noscript><div style="padding:2rem;font-family:monospace;color:#e6e6f0;background:#0a0a0f;min-height:100vh">
+<p>GIANLUIGI — FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST</p>
+<p>I ship web apps and games. Sometimes both at once. (Enable JavaScript to play the overworld.)</p>
+</div></noscript>
+</body>
+</html>

@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIANLUIGI — A Portfolio Production</title>
+<meta name="description" content="Portfolio of Gianluigi — fullstack developer, game programmer, technical artist. Presented as a demoscene show.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* ===== tokens ===== */
+:root{
+  --bg:#0a0a0f; --bg-2:#12121a; --surface:#1a1a26;
+  --violet:#8b5cf6; --violet-light:#a78bfa; --violet-deep:#7c3aed;
+  --text:#e6e6f0; --muted:#9494ad; --gold:#fbbf24; --green:#4ade80;
+  --pulse:0; /* 0..1, driven by the internal BPM timer */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'VT323',monospace; font-size:20px; line-height:1.45;
+  overflow-x:hidden;
+}
+/* subtle CRT scanlines — static, no motion */
+body::after{
+  content:""; position:fixed; inset:0; z-index:9000; pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);
+  opacity:.5;
+}
+::selection{background:var(--violet-deep);color:#fff}
+a{color:var(--violet-light)}
+a:hover{color:#fff}
+:focus-visible{outline:2px solid var(--violet-light);outline-offset:3px}
+img,svg,canvas{display:block;max-width:100%}
+/* ===== top nav ===== */
+#topnav{
+  position:sticky;top:0;z-index:500;display:flex;align-items:center;gap:28px;
+  padding:8px 24px;background:rgba(10,10,15,.88);backdrop-filter:blur(4px);
+  border-bottom:1px solid rgba(139,92,246,.35);
+}
+.logo{
+  font-size:34px;color:var(--violet-light);text-decoration:none;position:relative;
+  text-shadow:0 0 calc(6px + 10px*var(--pulse)) rgba(139,92,246,.9);
+}
+#topnav nav{font-size:20px;letter-spacing:1px}
+#topnav nav a{color:var(--text);text-decoration:none;padding:4px 2px}
+#topnav nav a:hover{color:var(--violet-light);text-shadow:0 0 8px rgba(167,139,250,.8)}
+#topnav .dot{color:var(--violet);margin:0 8px}
+/* ===== intro overlay ===== */
+#intro{
+  position:fixed;inset:0;z-index:10000;background:#050508;
+  transition:opacity .7s ease;
+}
+#intro.gone{opacity:0;pointer-events:none}
+#intro-canvas{width:100%;height:100%}
+#intro-hint{
+  position:absolute;right:22px;bottom:18px;color:var(--green);
+  font-size:18px;letter-spacing:1px;opacity:.85;
+  animation:blink 1.1s steps(2,start) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+/* ===== shared layout ===== */
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px;position:relative;z-index:2}
+.panel{
+  background:rgba(18,18,26,.86);border:1px solid rgba(139,92,246,.4);
+  box-shadow:0 0 0 1px rgba(10,10,15,.9),0 0 24px rgba(124,58,237,.18);
+  padding:28px 30px;
+}
+.panel p{margin-bottom:14px}
+.panel p:last-child{margin-bottom:0}
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+/* buttons */
+.btn{
+  display:inline-block;font-family:inherit;font-size:22px;letter-spacing:2px;
+  color:var(--text);text-decoration:none;padding:10px 26px;cursor:pointer;
+  background:linear-gradient(180deg,rgba(139,92,246,.22),rgba(124,58,237,.12));
+  border:1px solid var(--violet);
+  box-shadow:0 0 12px rgba(139,92,246,.35),inset 0 0 8px rgba(139,92,246,.15);
+  transition:box-shadow .2s,transform .1s,color .2s;
+}
+.btn:hover{
+  color:#fff;border-color:var(--violet-light);
+  box-shadow:0 0 22px rgba(167,139,250,.6),inset 0 0 12px rgba(167,139,250,.25);
+}
+.btn:active{transform:translateY(2px)}
+.btn.ghost{background:transparent;border-color:rgba(139,92,246,.55)}
+.btn.coin{border-color:var(--gold);color:var(--gold);
+  box-shadow:0 0 14px rgba(251,191,36,.35),inset 0 0 8px rgba(251,191,36,.12)}
+.btn.coin:hover{color:#fff;background:rgba(251,191,36,.15);
+  box-shadow:0 0 26px rgba(251,191,36,.6)}
+/* ===== hero / boot screen ===== */
+#home{min-height:92vh;display:flex;align-items:center;position:relative;overflow:hidden}
+#home canvas.act-bg{position:absolute;inset:0;width:100%;height:100%}
+.hero-inner{position:relative;z-index:2;padding:120px 24px 80px;max-width:1080px;margin:0 auto;width:100%}
+.eyebrow{color:var(--green);font-size:20px;margin-bottom:18px;text-shadow:0 0 8px rgba(74,222,128,.5)}
+h1{
+  font-size:clamp(64px,11vw,120px);line-height:.95;letter-spacing:2px;font-weight:400;
+  color:var(--text);position:relative;display:inline-block;
+  text-shadow:0 0 calc(10px + 26px*var(--pulse)) rgba(139,92,246,.85),0 0 60px rgba(124,58,237,.5);
+}
+.role-line{
+  font-size:clamp(20px,2.6vw,28px);color:var(--violet-light);letter-spacing:3px;margin:18px 0 10px;
+}
+.tagline{font-size:24px;color:var(--muted);margin-bottom:36px}
+.cta-row{display:flex;gap:18px;flex-wrap:wrap}
+.hp-heart{
+  position:absolute;z-index:3;right:6%;bottom:14%;width:26px;height:26px;
+  background:none;border:0;cursor:pointer;opacity:.5;padding:0;
+}
+.hp-heart:hover{opacity:1;filter:drop-shadow(0 0 6px rgba(251,191,36,.9))}
+/* ===== acts ===== */
+.act{position:relative;padding:90px 0 110px;overflow:hidden}
+.act.alt{background:var(--bg-2)}
+.act-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.act::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,transparent 25%,rgba(10,10,15,.6) 100%);
+}
+.act-title{
+  position:relative;z-index:2;text-align:center;margin-bottom:46px;
+  transform:rotate(-1.6deg);
+}
+.act-num{
+  display:inline-block;font-size:20px;letter-spacing:6px;color:var(--green);
+  border:1px solid rgba(74,222,128,.5);padding:2px 14px;margin-bottom:10px;
+  text-shadow:0 0 8px rgba(74,222,128,.5);
+}
+.act-title h2{
+  font-size:clamp(44px,6vw,72px);font-weight:400;letter-spacing:6px;color:var(--text);
+  text-shadow:0 0 calc(8px + 22px*var(--pulse)) rgba(139,92,246,.9),0 0 50px rgba(124,58,237,.5);
+}
+.act-title .sub{color:var(--muted);font-size:20px;letter-spacing:2px}
+.act-body{position:relative;z-index:2}
+/* ===== timeline: level path ===== */
+.path{position:relative;padding-left:34px}
+.path::before{
+  content:"";position:absolute;left:10px;top:6px;bottom:6px;width:2px;
+  background:repeating-linear-gradient(180deg,var(--violet) 0 8px,transparent 8px 14px);
+  box-shadow:0 0 8px rgba(139,92,246,.6);
+}
+.node{position:relative;margin-bottom:26px}
+.node:last-child{margin-bottom:0}
+.node::before{
+  content:"";position:absolute;left:-30px;top:8px;width:12px;height:12px;
+  background:var(--bg);border:2px solid var(--violet);transform:rotate(45deg);
+  box-shadow:0 0 10px rgba(139,92,246,.8);
+}
+.node.now::before{border-color:var(--gold);box-shadow:0 0 12px rgba(251,191,36,.9)}
+.node .years{color:var(--violet-light);font-size:20px;letter-spacing:2px}
+.node h3{font-size:26px;font-weight:400;color:var(--text)}
+.node .org{color:var(--green);font-size:19px}
+.node p{color:var(--muted);font-size:19px;margin-top:4px}
+/* ===== projects ===== */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:22px}
+.card{
+  background:rgba(26,26,38,.9);border:1px solid rgba(139,92,246,.35);padding:22px;
+  display:flex;flex-direction:column;gap:10px;position:relative;
+  transition:border-color .2s,box-shadow .2s,transform .2s;
+}
+.card:hover{border-color:var(--violet-light);box-shadow:0 0 24px rgba(139,92,246,.35);transform:translateY(-3px)}
+.card h3{font-size:28px;font-weight:400;color:var(--violet-light)}
+.card .desc{color:var(--text);font-size:20px;flex-grow:1}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{
+  font-size:17px;color:var(--muted);border:1px solid rgba(148,148,173,.4);
+  padding:1px 10px;letter-spacing:1px;
+}
+.card-links{display:flex;gap:16px;font-size:19px}
+.card-links a{color:var(--green);text-decoration:none}
+.card-links a:hover{color:#fff;text-shadow:0 0 8px rgba(74,222,128,.7)}
+/* ===== games ===== */
+.game-card .thumb{
+  background:#0d0d14;border:1px solid rgba(139,92,246,.3);
+  display:flex;align-items:center;justify-content:center;padding:14px;
+}
+.game-card .thumb svg{width:100%;height:auto;max-width:190px;image-rendering:pixelated}
+.status{
+  align-self:flex-start;font-size:17px;letter-spacing:2px;padding:1px 10px;
+  border:1px solid var(--violet);color:var(--violet-light);
+}
+.status.shipped{border-color:var(--gold);color:var(--gold)}
+.status.wip{border-color:var(--green);color:var(--green)}
+.meta-line{color:var(--muted);font-size:18px}
+.note{color:var(--gold);font-size:18px}
+/* sprite rater strip */
+#sprite-strip-wrap{margin-top:40px;text-align:center}
+#sprite-strip{
+  width:100%;max-width:760px;height:150px;margin:0 auto;
+  border:1px solid rgba(139,92,246,.4);background:rgba(10,10,15,.85);
+  box-shadow:0 0 20px rgba(124,58,237,.25);
+}
+.strip-label{color:var(--muted);font-size:18px;margin-top:10px;letter-spacing:2px}
+/* hidden pixel cat (act IV) */
+.pixel-cat{
+  position:absolute;z-index:5;right:18px;bottom:12px;width:34px;height:34px;
+  background:none;border:0;cursor:pointer;opacity:.28;padding:0;transition:opacity .2s;
+}
+.pixel-cat:hover{opacity:.9;filter:drop-shadow(0 0 6px rgba(167,139,250,.9))}
+.cat-bubble{
+  position:absolute;right:56px;bottom:20px;z-index:5;display:none;
+  background:var(--surface);border:1px solid var(--violet);color:var(--text);
+  padding:4px 12px;font-size:18px;white-space:nowrap;
+}
+.cat-bubble.show{display:block;animation:bubble .18s ease-out}
+@keyframes bubble{from{transform:translateY(6px);opacity:0}}
+/* ===== contact ===== */
+.contact-sub{color:var(--muted);font-size:22px;text-align:center;max-width:640px;margin:0 auto 40px}
+form{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.field label{display:block;font-size:20px;letter-spacing:2px;color:var(--violet-light);margin-bottom:6px}
+.field input,.field textarea{
+  width:100%;font-family:inherit;font-size:21px;color:var(--text);
+  background:rgba(10,10,15,.9);border:1px solid rgba(139,92,246,.5);
+  padding:10px 14px;
+}
+.field input:focus,.field textarea:focus{
+  outline:none;border-color:var(--violet-light);
+  box-shadow:0 0 14px rgba(139,92,246,.45);
+}
+.field textarea{min-height:120px;resize:vertical}
+form .btn{align-self:center}
+/* ===== footer ===== */
+#footer{
+  border-top:1px solid rgba(139,92,246,.35);background:#08080d;
+  padding:18px 0 26px;text-align:center;position:relative;overflow:hidden;
+}
+#footer-sine{width:100%;height:44px}
+.footer-line{color:var(--muted);font-size:19px;letter-spacing:1px;margin-top:6px}
+/* ===== glitch on logo / H1 ===== */
+.glitch{position:relative}
+.glitch::before,.glitch::after{
+  content:attr(data-text);position:absolute;left:0;top:0;width:100%;
+  opacity:0;pointer-events:none;
+}
+.glitch:hover::before{
+  opacity:.85;color:var(--green);transform:translate(-3px,-2px);
+  animation:glitch-a .35s steps(2,end) 2;clip-path:inset(10% 0 55% 0);
+}
+.glitch:hover::after{
+  opacity:.85;color:var(--violet-light);transform:translate(3px,2px);
+  animation:glitch-b .3s steps(2,end) 2;clip-path:inset(60% 0 8% 0);
+}
+@keyframes glitch-a{50%{clip-path:inset(40% 0 30% 0);transform:translate(2px,1px)}}
+@keyframes glitch-b{50%{clip-path:inset(20% 0 65% 0);transform:translate(-2px,-1px)}}
+/* ===== toasts ===== */
+#toasts{position:fixed;right:20px;bottom:20px;z-index:11000;display:flex;flex-direction:column;gap:10px}
+.toast{
+  background:var(--surface);border:1px solid var(--gold);color:var(--gold);
+  padding:8px 18px;font-size:20px;letter-spacing:1px;
+  box-shadow:0 0 16px rgba(251,191,36,.4);animation:toast-in .25s ease-out;
+}
+@keyframes toast-in{from{transform:translateY(12px);opacity:0}}
+.toast.out{opacity:0;transition:opacity .4s}
+/* ===== konami TRUE ENDING crawl ===== */
+#crawl-overlay{
+  position:fixed;inset:0;z-index:12000;background:#000;display:none;
+  overflow:hidden;cursor:pointer;
+}
+#crawl-overlay.open{display:block}
+#crawl-title{
+  position:absolute;top:16%;left:0;right:0;text-align:center;
+  color:var(--gold);font-size:clamp(34px,6vw,64px);letter-spacing:8px;
+  text-shadow:0 0 20px rgba(251,191,36,.7);z-index:2;
+  animation:fade-title 6s ease both;
+}
+@keyframes fade-title{0%,70%{opacity:1}100%{opacity:0}}
+.crawl-stage{
+  position:absolute;left:50%;top:100%;width:min(680px,92vw);
+  transform:translateX(-50%) perspective(420px) rotateX(24deg);
+  transform-origin:50% 0;
+  animation:crawl 36s linear both;
+}
+@keyframes crawl{from{top:100%}to{top:-260%}}
+.crawl-stage p{
+  color:var(--violet-light);font-size:26px;text-align:center;margin-bottom:34px;
+  text-shadow:0 0 10px rgba(139,92,246,.6);
+}
+.crawl-stage .big{color:var(--text);font-size:34px;letter-spacing:4px}
+.crawl-stage .stat{color:var(--green);font-size:22px}
+#crawl-close{
+  position:absolute;bottom:18px;left:0;right:0;text-align:center;z-index:3;
+  color:var(--muted);font-size:18px;letter-spacing:2px;
+}
+/* ===== reduced motion ===== */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s !important;animation-iteration-count:1 !important;transition-duration:.001s !important}
+  .reveal{opacity:1;transform:none}
+  #intro{display:none}
+  #topnav nav a,.btn,.card{transition:none}
+}
+/* ===== responsive ===== */
+@media (max-width:768px){
+  body{font-size:19px}
+  #topnav{gap:12px;padding:8px 14px;flex-wrap:wrap}
+  #topnav nav{font-size:17px}
+  #topnav .dot{margin:0 4px}
+  .hero-inner{padding:90px 20px 70px}
+  .act{padding:70px 0 80px}
+  .panel{padding:20px}
+  .hp-heart{right:4%;bottom:8%}
+  #sprite-strip{height:120px}
+  .crawl-stage p{font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO OVERLAY -->
+<div id="intro" aria-hidden="true">
+  <canvas id="intro-canvas"></canvas>
+  <div id="intro-hint">&gt; PRESS ANY KEY TO SKIP_</div>
+</div>
+
+<header id="topnav">
+  <a class="logo glitch" href="#home" data-text="G.">G.</a>
+  <nav aria-label="Main">
+    <a href="#about">ABOUT</a><span class="dot">·</span>
+    <a href="#timeline">TIMELINE</a><span class="dot">·</span>
+    <a href="#projects">PROJECTS</a><span class="dot">·</span>
+    <a href="#games">GAMES</a><span class="dot">·</span>
+    <a href="#contact">CONTACT</a>
+  </nav>
+</header>
+
+<main>
+<section id="home" class="act" aria-label="Intro">
+  <canvas class="act-bg" data-fx="stars" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <!-- SWAP: hero content -->
+    <p class="eyebrow">&gt; BOOTING PORTFOLIO... OK. NOW RUNNING: SHOW.EXE</p>
+    <h1 class="glitch" data-text="GIANLUIGI">GIANLUIGI</h1>
+    <p class="role-line">FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST</p>
+    <p class="tagline">I ship web apps and games. Sometimes both at once.</p>
+    <div class="cta-row">
+      <a class="btn" href="#projects">VIEW PROJECTS</a>
+      <a class="btn ghost" href="#contact">GET IN TOUCH</a>
+    </div>
+  </div>
+  <!-- hidden pixel heart: easter egg #4 -->
+  <button class="hp-heart" id="hp-heart" aria-label="A hidden pixel heart. Click it." title="?">
+    <svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true" width="26" height="26">
+      <rect x="1" y="1" width="2" height="1" fill="#fbbf24"/><rect x="5" y="1" width="2" height="1" fill="#fbbf24"/>
+      <rect x="0" y="2" width="8" height="2" fill="#fbbf24"/>
+      <rect x="1" y="4" width="6" height="1" fill="#fbbf24"/>
+      <rect x="2" y="5" width="4" height="1" fill="#fbbf24"/>
+      <rect x="3" y="6" width="2" height="1" fill="#fbbf24"/>
+    </svg>
+  </button>
+</section>
+<section id="about" class="act alt" aria-labelledby="about-title">
+  <canvas class="act-bg" data-fx="plasma" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="act-title reveal">
+      <span class="act-num">ACT I</span>
+      <h2 id="about-title">&gt; cat about.txt</h2>
+      <p class="sub">// the origin story</p>
+    </div>
+    <div class="panel reveal act-body">
+      <!-- SWAP: about paragraphs -->
+      <p>Ciao! I'm Gianluigi — an Italian developer with a split heart: the web and games.</p>
+      <p>By day I build fullstack apps with TypeScript and Node. By night I'm in Unity or Godot, making pixels move and shaders misbehave.</p>
+      <p>I believe good software should feel like a game worth playing — so I build both.</p>
+    </div>
+  </div>
+</section>
+
+<section id="timeline" class="act" aria-labelledby="timeline-title">
+  <canvas class="act-bg" data-fx="raster" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="act-title reveal">
+      <span class="act-num">ACT II</span>
+      <h2 id="timeline-title">QUEST LOG</h2>
+      <p class="sub">// the level path so far</p>
+    </div>
+    <div class="panel reveal act-body">
+      <!-- SWAP: timeline entries -->
+      <div class="path">
+        <div class="node now">
+          <p class="years">2024 — NOW</p>
+          <h3>Senior Fullstack Developer</h3>
+          <p class="org">Studio Nucleo</p>
+          <p>SaaS platforms in TypeScript, Node &amp; Postgres. Weekends still belong to game jams.</p>
+        </div>
+        <div class="node">
+          <p class="years">2022 — 2024</p>
+          <h3>Game Programmer &amp; Technical Artist</h3>
+          <p class="org">PixelFoundry</p>
+          <p>Gameplay systems, shaders and tooling in Unity. Shipped two titles, prototyped a dozen more.</p>
+        </div>
+        <div class="node">
+          <p class="years">2020 — 2022</p>
+          <h3>Fullstack Developer</h3>
+          <p class="org">WebCraft Agency</p>
+          <p>Client web apps and APIs — plus the internal game prototype that refused to die.</p>
+        </div>
+        <div class="node">
+          <p class="years">2016 — 2020</p>
+          <h3>Indie Beginnings</h3>
+          <p class="org">—</p>
+          <p>First GameMaker project, first jam, first all-nighter debugging a flickering sprite.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="projects" class="act alt" aria-labelledby="projects-title">
+  <canvas class="act-bg" data-fx="cube" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="act-title reveal">
+      <span class="act-num">ACT III</span>
+      <h2 id="projects-title">PROJECTS</h2>
+      <p class="sub">// shipped for the web</p>
+    </div>
+    <div class="cards reveal act-body">
+      <!-- SWAP: project cards -->
+      <article class="card">
+        <h3>Nimbus Dashboard</h3>
+        <p class="desc">Realtime analytics SaaS with live charts and alerting.</p>
+        <div class="tags"><span class="tag">TypeScript</span><span class="tag">Node.js</span><span class="tag">React</span><span class="tag">PostgreSQL</span></div>
+        <div class="card-links"><a href="#" aria-label="Nimbus Dashboard on GitHub">GitHub</a><a href="#" aria-label="Nimbus Dashboard live demo">Live demo</a></div>
+      </article>
+      <article class="card">
+        <h3>ForgeAPI</h3>
+        <p class="desc">Developer-first API toolkit: CLI, interactive docs, instant playground.</p>
+        <div class="tags"><span class="tag">Go</span><span class="tag">Redis</span><span class="tag">Docker</span></div>
+        <div class="card-links"><a href="#" aria-label="ForgeAPI on GitHub">GitHub</a></div>
+      </article>
+      <article class="card">
+        <h3>Trackr</h3>
+        <p class="desc">Offline-first collaborative habit tracker with CRDT sync.</p>
+        <div class="tags"><span class="tag">Vue</span><span class="tag">IndexedDB</span><span class="tag">CRDTs</span></div>
+        <div class="card-links"><a href="#" aria-label="Trackr on GitHub">GitHub</a><a href="#" aria-label="Trackr live demo">Live demo</a></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="games" class="act" aria-labelledby="games-title">
+  <canvas class="act-bg" data-fx="stars" data-density="low" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="act-title reveal">
+      <span class="act-num">ACT IV</span>
+      <h2 id="games-title">CARTRIDGE SHELF</h2>
+      <p class="sub">// the games — biggest act, biggest flex</p>
+    </div>
+    <div class="cards reveal act-body">
+      <!-- SWAP: game cards -->
+      <article class="card game-card">
+        <div class="thumb" aria-hidden="true">
+          <!-- Void Lander: salvage ship -->
+          <svg viewBox="0 0 20 16" shape-rendering="crispEdges">
+            <rect x="2" y="1" width="1" height="1" fill="#9494ad"/><rect x="17" y="3" width="1" height="1" fill="#9494ad"/><rect x="14" y="12" width="1" height="1" fill="#9494ad"/>
+            <rect x="8" y="2" width="4" height="1" fill="#a78bfa"/><rect x="6" y="3" width="8" height="1" fill="#a78bfa"/>
+            <rect x="5" y="4" width="10" height="1" fill="#8b5cf6"/><rect x="9" y="4" width="2" height="1" fill="#4ade80"/>
+            <rect x="4" y="5" width="12" height="2" fill="#8b5cf6"/><rect x="9" y="5" width="2" height="1" fill="#a78bfa"/>
+            <rect x="3" y="7" width="14" height="1" fill="#7c3aed"/><rect x="6" y="8" width="8" height="1" fill="#7c3aed"/>
+            <rect x="4" y="9" width="2" height="2" fill="#8b5cf6"/><rect x="14" y="9" width="2" height="2" fill="#8b5cf6"/>
+            <rect x="4" y="11" width="2" height="1" fill="#fbbf24"/><rect x="14" y="11" width="2" height="1" fill="#fbbf24"/>
+            <rect x="4" y="12" width="2" height="1" fill="#fbbf24" opacity=".6"/><rect x="14" y="12" width="2" height="1" fill="#fbbf24" opacity=".6"/>
+            <rect x="9" y="10" width="2" height="2" fill="#9494ad"/><rect x="9" y="12" width="2" height="1" fill="#fbbf24"/>
+          </svg>
+        </div>
+        <h3>Void Lander</h3>
+        <p class="desc">Co-op space-salvage roguelike. Loot, upgrade, don't die together.</p>
+        <p class="meta-line">Unity · C# · Game programmer &amp; TA</p>
+        <span class="status shipped">JAM RELEASE</span>
+        <p class="note">★ Ludum Dare 2025, 3rd place</p>
+        <div class="card-links"><a href="#" aria-label="Void Lander on itch.io">itch.io</a><a href="#" aria-label="Void Lander trailer">Trailer</a></div>
+      </article>
+      <article class="card game-card">
+        <div class="thumb" aria-hidden="true">
+          <!-- Pixel Knights: knight -->
+          <svg viewBox="0 0 16 18" shape-rendering="crispEdges">
+            <rect x="7" y="0" width="2" height="2" fill="#8b5cf6"/><rect x="6" y="2" width="4" height="1" fill="#7c3aed"/>
+            <rect x="5" y="3" width="6" height="1" fill="#9494ad"/><rect x="4" y="4" width="8" height="4" fill="#9494ad"/>
+            <rect x="5" y="5" width="6" height="1" fill="#0a0a0f"/><rect x="5" y="6" width="2" height="1" fill="#4ade80"/><rect x="9" y="6" width="2" height="1" fill="#4ade80"/>
+            <rect x="4" y="8" width="8" height="1" fill="#7c3aed"/>
+            <rect x="5" y="9" width="6" height="4" fill="#8b5cf6"/><rect x="7" y="9" width="2" height="4" fill="#a78bfa"/>
+            <rect x="3" y="10" width="2" height="3" fill="#7c3aed"/><rect x="11" y="10" width="2" height="3" fill="#7c3aed"/>
+            <rect x="1" y="9" width="2" height="5" fill="#fbbf24"/><rect x="1" y="10" width="2" height="1" fill="#8b5cf6"/>
+            <rect x="13" y="9" width="1" height="7" fill="#9494ad"/><rect x="12" y="9" width="3" height="1" fill="#9494ad"/>
+            <rect x="5" y="13" width="2" height="3" fill="#7c3aed"/><rect x="9" y="13" width="2" height="3" fill="#7c3aed"/>
+            <rect x="4" y="16" width="3" height="1" fill="#9494ad"/><rect x="9" y="16" width="3" height="1" fill="#9494ad"/>
+          </svg>
+        </div>
+        <h3>Pixel Knights</h3>
+        <p class="desc">Local co-op action platformer with shared-screen chaos.</p>
+        <p class="meta-line">Godot · GDScript · Solo dev (code, art, audio)</p>
+        <span class="status">IN DEVELOPMENT</span>
+        <div class="card-links"><a href="#" aria-label="Pixel Knights on itch.io">itch.io</a><a href="#" aria-label="Pixel Knights trailer">Trailer</a></div>
+      </article>
+      <article class="card game-card">
+        <div class="thumb" aria-hidden="true">
+          <!-- Neon Drift: synthwave car -->
+          <svg viewBox="0 0 22 14" shape-rendering="crispEdges">
+            <rect x="6" y="0" width="10" height="1" fill="#fbbf24" opacity=".8"/><rect x="4" y="1" width="14" height="1" fill="#fbbf24" opacity=".5"/>
+            <rect x="3" y="2" width="16" height="1" fill="#8b5cf6" opacity=".35"/>
+            <rect x="7" y="4" width="7" height="1" fill="#a78bfa"/><rect x="5" y="5" width="11" height="1" fill="#8b5cf6"/>
+            <rect x="3" y="6" width="16" height="2" fill="#7c3aed"/><rect x="6" y="6" width="3" height="1" fill="#0a0a0f"/><rect x="11" y="6" width="3" height="1" fill="#0a0a0f"/>
+            <rect x="1" y="8" width="20" height="1" fill="#8b5cf6"/>
+            <rect x="3" y="9" width="3" height="2" fill="#0a0a0f"/><rect x="3" y="9" width="3" height="1" fill="#9494ad"/>
+            <rect x="15" y="9" width="3" height="2" fill="#0a0a0f"/><rect x="15" y="9" width="3" height="1" fill="#9494ad"/>
+            <rect x="0" y="10" width="22" height="1" fill="#4ade80" opacity=".7"/>
+            <rect x="2" y="12" width="4" height="1" fill="#8b5cf6" opacity=".4"/><rect x="9" y="12" width="4" height="1" fill="#8b5cf6" opacity=".4"/><rect x="16" y="12" width="4" height="1" fill="#8b5cf6" opacity=".4"/>
+          </svg>
+        </div>
+        <h3>Neon Drift</h3>
+        <p class="desc">Synthwave racing prototype chasing the perfect drift feel.</p>
+        <p class="meta-line">Unreal · C++ / Blueprints · Gameplay + shader VFX</p>
+        <span class="status">PROTOTYPE</span>
+        <div class="card-links"><a href="#" aria-label="Neon Drift on itch.io">itch.io</a><a href="#" aria-label="Neon Drift trailer">Trailer</a></div>
+      </article>
+      <article class="card game-card">
+        <div class="thumb" aria-hidden="true">
+          <!-- Spellforge TD: mage tower -->
+          <svg viewBox="0 0 16 18" shape-rendering="crispEdges">
+            <rect x="7" y="0" width="2" height="1" fill="#4ade80"/><rect x="9" y="1" width="3" height="1" fill="#8b5cf6"/>
+            <rect x="6" y="2" width="4" height="1" fill="#7c3aed"/><rect x="5" y="3" width="6" height="1" fill="#7c3aed"/>
+            <rect x="4" y="4" width="8" height="1" fill="#8b5cf6"/>
+            <rect x="5" y="5" width="6" height="1" fill="#9494ad"/><rect x="7" y="5" width="2" height="1" fill="#fbbf24"/>
+            <rect x="5" y="6" width="6" height="3" fill="#9494ad"/><rect x="7" y="7" width="2" height="1" fill="#fbbf24"/>
+            <rect x="4" y="9" width="8" height="1" fill="#7c3aed"/>
+            <rect x="5" y="10" width="6" height="3" fill="#9494ad"/><rect x="7" y="11" width="2" height="2" fill="#8b5cf6"/>
+            <rect x="4" y="13" width="8" height="1" fill="#8b5cf6"/>
+            <rect x="3" y="14" width="10" height="1" fill="#7c3aed"/><rect x="2" y="15" width="12" height="1" fill="#7c3aed"/>
+            <rect x="1" y="16" width="14" height="2" fill="#1a1a26"/><rect x="2" y="16" width="12" height="1" fill="#8b5cf6" opacity=".4"/>
+            <rect x="1" y="2" width="1" height="1" fill="#a78bfa"/><rect x="14" y="6" width="1" height="1" fill="#a78bfa"/><rect x="2" y="8" width="1" height="1" fill="#4ade80"/>
+          </svg>
+        </div>
+        <h3>Spellforge TD</h3>
+        <p class="desc">Tower defense where you craft spells from node-based combos.</p>
+        <p class="meta-line">Unity · C# · Technical artist</p>
+        <span class="status wip">WIP JAM PROTOTYPE</span>
+        <div class="card-links"><a href="#" aria-label="Spellforge TD on itch.io">itch.io</a><a href="#" aria-label="Spellforge TD trailer">Trailer</a><a href="#" aria-label="Spellforge TD devlog">Devlog</a></div>
+      </article>
+    </div>
+    <!-- sprite rater: sprites sine-dancing to the internal BPM -->
+    <div id="sprite-strip-wrap" class="reveal">
+      <canvas id="sprite-strip" data-fx="sprites" aria-hidden="true"></canvas>
+      <p class="strip-label">// SPRITE RATER 6000 — synced to 100 BPM (visuals only, no audio)</p>
+    </div>
+  </div>
+  <!-- hidden pixel cat: easter egg #3 -->
+  <button class="pixel-cat" id="pixel-cat" aria-label="A hidden pixel cat. Click it." title="?">
+    <svg viewBox="0 0 10 9" shape-rendering="crispEdges" aria-hidden="true" width="34" height="31">
+      <rect x="1" y="0" width="1" height="2" fill="#a78bfa"/><rect x="4" y="0" width="1" height="2" fill="#a78bfa"/>
+      <rect x="1" y="2" width="4" height="3" fill="#a78bfa"/><rect x="2" y="3" width="1" height="1" fill="#0a0a0f"/><rect x="4" y="3" width="1" height="1" fill="#0a0a0f"/>
+      <rect x="3" y="4" width="1" height="1" fill="#fbbf24"/>
+      <rect x="0" y="5" width="7" height="3" fill="#a78bfa"/><rect x="7" y="4" width="1" height="4" fill="#a78bfa"/><rect x="8" y="3" width="1" height="2" fill="#a78bfa"/>
+      <rect x="1" y="8" width="1" height="1" fill="#8b5cf6"/><rect x="3" y="8" width="1" height="1" fill="#8b5cf6"/><rect x="5" y="8" width="1" height="1" fill="#8b5cf6"/>
+    </svg>
+  </button>
+  <div class="cat-bubble" id="cat-bubble" role="status">meow.</div>
+</section>
+
+<section id="contact" class="act alt" aria-labelledby="contact-title">
+  <canvas class="act-bg" data-fx="stars" data-density="low" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="act-title reveal">
+      <span class="act-num">ACT V · FINALE</span>
+      <h2 id="contact-title">LET'S BUILD SOMETHING</h2>
+    </div>
+    <p class="contact-sub reveal">Got a project, a jam team, or just want to argue about pixel art? My inbox is open.</p>
+    <form class="panel reveal" aria-label="Contact form (non-functional demo)" onsubmit="return false">
+      <!-- SWAP: contact form -->
+      <div class="field">
+        <label for="f-name">NAME</label>
+        <input id="f-name" name="name" type="text" autocomplete="name" placeholder="Ada Lovelace">
+      </div>
+      <div class="field">
+        <label for="f-email">EMAIL</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" placeholder="ada@mainframe.io">
+      </div>
+      <div class="field">
+        <label for="f-message">MESSAGE</label>
+        <textarea id="f-message" name="message" placeholder="Your message, player 2..."></textarea>
+      </div>
+      <button class="btn coin" type="submit">INSERT COIN → SEND</button>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer id="footer">
+  <canvas id="footer-sine" data-fx="sine-footer" aria-hidden="true"></canvas>
+  <!-- SWAP: footer text -->
+  <p class="footer-line">© 2026 Gianluigi — built with pixels &amp; coffee</p>
+</footer>
+
+<!-- Konami overlay: TRUE ENDING credits crawl -->
+<div id="crawl-overlay" role="dialog" aria-modal="true" aria-label="True ending secret credits">
+  <p id="crawl-title">★ TRUE ENDING UNLOCKED ★</p>
+  <div class="crawl-stage">
+    <p class="big">A GIANLUIGI PRODUCTION</p>
+    <p>STARRING: COFFEE<br>AND ALSO: PIXELS</p>
+    <p>SPECIAL THANKS: GAME JAMS<br>PLAYTESTERS WHO SAID "AGAIN?"</p>
+    <p>CODE &amp; SHADERS BY NIGHT<br>COMMITS BY DAY</p>
+    <p class="stat">RUNS IN 64KB OF RAM*</p>
+    <p class="stat">*RAM FIGURE NOT VERIFIED.<br>NEVER VERIFIED. NEVER WILL BE.</p>
+    <p>NO SPRITES WERE HARMED<br>IN THE MAKING OF THIS DEMO</p>
+    <p>DIRECTED BY<br>CURIOUSITY</p>
+    <p class="big">GAME OVER?<br>NEVER.</p>
+    <p class="stat">RUNTIME: FOREVER<br>SIZE: ONE HTML FILE<br>DEPS: ZERO (well, one font)</p>
+    <p>IF YOU READ THIS ALL THE WAY DOWN...<br>YOU ARE THE REAL DEMOSCENE HERO.</p>
+  </div>
+  <p id="crawl-close">[ PRESS ESC / CLICK ANYWHERE TO RETURN TO THE SHOW ]</p>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ============ shared FX engine ============ */
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOBILE = window.matchMedia('(max-width: 768px)').matches;
+const BPM = 100;
+const TAU = Math.PI * 2;
+/* internal BPM-like pulse, 0..1 — drives --pulse for CSS glows */
+function pulse(t){ return 0.5 + 0.5 * Math.sin(t / 60000 * BPM * TAU); }
+function pulseOffset(t, phase){ return 0.5 + 0.5 * Math.sin(t / 60000 * BPM * TAU + phase); }
+
+const FX = {
+  items: [],
+  register(cv, mode, opts){
+    const item = { cv, ctx: cv.getContext('2d'), mode, opts: opts || {},
+      running: true, w: 0, h: 0, data: null };
+    this.items.push(item);
+    this.resize(item);
+    return item;
+  },
+  resize(item){
+    const r = item.cv.getBoundingClientRect();
+    item.w = Math.max(1, Math.round(r.width));
+    item.h = Math.max(1, Math.round(r.height));
+    item.cv.width = Math.round(item.w * DPR);
+    item.cv.height = Math.round(item.h * DPR);
+    item.ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    item.data = null; // mode-specific state resets on resize
+    const m = Modes[MODE_FALLBACK[item.mode] || item.mode];
+    if (REDUCED && m) m(item, 0, true);
+  },
+  frame(t){
+    if (document.hidden) return;
+    document.documentElement.style.setProperty('--pulse', pulse(t).toFixed(3));
+    for (const it of this.items){
+      if (!it.running) continue;
+      Modes[it.mode](it, t, false);
+    }
+  }
+};
+/* under reduced motion, animated modes render one static frame instead */
+const MODE_FALLBACK = { cube: 'cube', sprites: 'sprites' };
+
+/* violet-family ramp for plasma, precomputed LUT (kept low brightness) */
+const PLASMA_LUT = (() => {
+  const stops = [
+    [8, 8, 16], [42, 20, 74], [124, 58, 237], [167, 139, 250], [76, 29, 149], [8, 8, 16]
+  ];
+  const lut = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++){
+    const p = i / 255 * (stops.length - 1);
+    const a = stops[Math.floor(p)], b = stops[Math.min(stops.length - 1, Math.ceil(p))];
+    const f = p - Math.floor(p);
+    lut[i*3]   = a[0] + (b[0]-a[0]) * f * 0.55;
+    lut[i*3+1] = a[1] + (b[1]-a[1]) * f * 0.55;
+    lut[i*3+2] = a[2] + (b[2]-a[2]) * f * 0.55;
+  }
+  return lut;
+})();
+
+const Modes = {
+  /* violet starfield flying toward the viewer */
+  stars(it, t, staticFrame){
+    const ctx = it.ctx;
+    if (!it.data){
+      const n = it.opts.density === 'low' || MOBILE ? 60 : 130;
+      it.data = Array.from({length: n}, () => ({
+        x: (Math.random()*2-1), y: (Math.random()*2-1), z: Math.random()*0.9+0.1
+      }));
+    }
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillRect(0, 0, it.w, it.h);
+    const cx = it.w/2, cy = it.h/2, speed = staticFrame ? 0 : 0.00022;
+    for (const s of it.data){
+      if (!staticFrame){
+        s.z -= speed * 16;
+        if (s.z <= 0.02){ s.z = 1; s.x = Math.random()*2-1; s.y = Math.random()*2-1; }
+      }
+      const px = cx + s.x / s.z * cx * 0.9;
+      const py = cy + s.y / s.z * cy * 0.9;
+      if (px < 0 || px > it.w || py < 0 || py > it.h) continue;
+      const depth = 1 - s.z;
+      const size = Math.max(1, depth * 2.4);
+      ctx.fillStyle = depth > 0.75 ? '#a78bfa' : depth > 0.4 ? '#8b5cf6' : '#5b4a8a';
+      ctx.globalAlpha = 0.35 + depth * 0.65;
+      if (!staticFrame && depth > 0.6){
+        /* speed line */
+        const lx = cx + s.x / (s.z + 0.05) * cx * 0.9;
+        const ly = cy + s.y / (s.z + 0.05) * cy * 0.9;
+        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(px, py); ctx.stroke();
+      } else {
+        ctx.fillRect(px - size/2, py - size/2, size, size);
+      }
+    }
+    ctx.globalAlpha = 1;
+  },
+  /* classic sine plasma, low-res buffer upscaled */
+  plasma(it, t, staticFrame){
+    const ctx = it.ctx;
+    const scale = MOBILE ? 10 : 7;
+    const bw = Math.ceil(it.w / scale), bh = Math.ceil(it.h / scale);
+    if (!it.data || it.data.bw !== bw){
+      const off = document.createElement('canvas');
+      off.width = bw; off.height = bh;
+      it.data = { bw, bh, off, octx: off.getContext('2d'), img: null };
+      it.data.img = it.data.octx.createImageData(bw, bh);
+    }
+    const { bw: W, bh: H, octx, img } = it.data;
+    const px = img.data;
+    const tt = staticFrame ? 0 : t * 0.0006;
+    for (let y = 0; y < H; y++){
+      for (let x = 0; x < W; x++){
+        const v = Math.sin(x * 0.18 + tt)
+                + Math.sin((y * 0.16 - tt) * 1.3)
+                + Math.sin((x + y) * 0.11 + tt * 1.7)
+                + Math.sin(Math.sqrt(x*x*0.7 + y*y) * 0.19 - tt * 2.1);
+        const idx = Math.floor(((v + 4) / 8) * 255) * 3;
+        const o = (y * W + x) * 4;
+        px[o] = PLASMA_LUT[idx]; px[o+1] = PLASMA_LUT[idx+1]; px[o+2] = PLASMA_LUT[idx+2]; px[o+3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = it.opts.alpha !== undefined ? it.opts.alpha : (it.opts.dim ? 0.4 : 0.75);
+    ctx.drawImage(it.data.off, 0, 0, it.w, it.h);
+    ctx.globalAlpha = 1;
+  },
+  /* copper / raster bars */
+  raster(it, t, staticFrame){
+    const ctx = it.ctx;
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillRect(0, 0, it.w, it.h);
+    const tt = staticFrame ? 3 : t * 0.001;
+    const bars = MOBILE ? 7 : 12;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bars; i++){
+      const y = it.h * (0.5 + 0.42 * Math.sin(tt * (0.5 + i * 0.13) + i * 1.7));
+      const h = 3 + 5 * pulseOffset(staticFrame ? 0 : t, i);
+      const g = ctx.createLinearGradient(0, y - h, 0, y + h);
+      g.addColorStop(0, 'rgba(124,58,237,0)');
+      g.addColorStop(0.5, i % 4 === 0 ? 'rgba(74,222,128,0.20)' : 'rgba(139,92,246,0.28)');
+      g.addColorStop(1, 'rgba(124,58,237,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y - h, it.w, h * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  },
+  /* wireframe vector cube, glowing edges */
+  cube(it, t, staticFrame){
+    const ctx = it.ctx;
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillRect(0, 0, it.w, it.h);
+    const tt = staticFrame ? 0.6 : t * 0.00045;
+    const pts = [];
+    for (let i = 0; i < 8; i++){
+      const x = (i & 1) ? 1 : -1, y = (i & 2) ? 1 : -1, z = (i & 4) ? 1 : -1;
+      /* rotate Y then X */
+      let X = x * Math.cos(tt) - z * Math.sin(tt);
+      let Z = x * Math.sin(tt) + z * Math.cos(tt);
+      let Y = y * Math.cos(tt * 0.7) - Z * Math.sin(tt * 0.7);
+      Z = y * Math.sin(tt * 0.7) + Z * Math.cos(tt * 0.7);
+      const s = Math.min(it.w, it.h) * 0.28;
+      const persp = 2.6 / (2.6 + Z);
+      pts.push([it.w/2 + X * s * persp, it.h/2 + Y * s * persp, Z]);
+    }
+    const edges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+    const glow = 8 + 14 * pulseOffset(staticFrame ? 0 : t, 0);
+    ctx.lineWidth = 1.5;
+    for (const [a, b] of edges){
+      const near = (pts[a][2] + pts[b][2]) / 2;
+      ctx.strokeStyle = near < 0 ? 'rgba(167,139,250,0.85)' : 'rgba(124,58,237,0.4)';
+      ctx.shadowColor = '#8b5cf6';
+      ctx.shadowBlur = glow;
+      ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  },
+  /* footer: tiny sine-scroller credit line */
+  'sine-footer'(it, t, staticFrame){
+    const ctx = it.ctx;
+    ctx.clearRect(0, 0, it.w, it.h);
+    const text = '© 2026 Gianluigi — built with pixels & coffee ✦ coded with pixels & coffee ✦ ';
+    const fs = Math.min(26, Math.max(18, it.w / 42));
+    ctx.font = fs + 'px VT323, monospace';
+    ctx.textBaseline = 'middle';
+    const cw = ctx.measureText('M').width;
+    const total = text.length * cw + it.w;
+    const tt = staticFrame ? 0.35 : (t * 0.04 % total) / total;
+    const startX = it.w - tt * total;
+    ctx.shadowColor = '#8b5cf6'; ctx.shadowBlur = 6;
+    for (let i = 0; i < text.length; i++){
+      const x = startX + i * cw;
+      if (x < -cw || x > it.w + cw) continue;
+      const y = it.h/2 + Math.sin((x + (staticFrame ? 0 : t * 0.06)) * 0.045) * (it.h * 0.22);
+      ctx.fillStyle = i % 9 === 4 ? '#4ade80' : '#a78bfa';
+      ctx.fillText(text[i], x, y);
+    }
+    ctx.shadowBlur = 0;
+  }
+};
+
+/* ============ intro sequence ============ */
+(function intro(){
+  const el = document.getElementById('intro');
+  const cv = document.getElementById('intro-canvas');
+  if (!el || REDUCED){ if (el) el.remove(); return; }
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, raf = 0, done = false;
+  const T0 = performance.now();
+  function fit(){
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  /* warp stars dedicated to the intro */
+  const stars = Array.from({length: MOBILE ? 90 : 200}, () => ({
+    x: Math.random()*2-1, y: Math.random()*2-1, z: Math.random()
+  }));
+  function drawStars(t, warp){
+    ctx.fillStyle = 'rgba(5,5,8,0.5)';
+    ctx.fillRect(0, 0, W, H);
+    for (const s of stars){
+      s.z -= warp * 0.012;
+      if (s.z <= 0.02){ s.z = 1; s.x = Math.random()*2-1; s.y = Math.random()*2-1; }
+      const px = W/2 + s.x / s.z * W/2, py = H/2 + s.y / s.z * H/2;
+      if (px < 0 || px > W || py < 0 || py > H) continue;
+      const d = 1 - s.z;
+      ctx.fillStyle = d > 0.7 ? '#a78bfa' : '#7c5fc4';
+      ctx.globalAlpha = 0.3 + d * 0.7;
+      const pz = s.z + 0.08;
+      const lx = W/2 + s.x / pz * W/2, ly = H/2 + s.y / pz * H/2;
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = Math.max(1, d * 2);
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(px, py); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* plasma via the shared Modes implementation */
+  const plasmaItem = { cv, ctx, mode: 'plasma', opts: {}, w: W, h: H, data: null };
+  function drawPlasma(t, alpha){
+    plasmaItem.w = W; plasmaItem.h = H;
+    plasmaItem.opts.alpha = alpha;
+    Modes.plasma(plasmaItem, t, false);
+  }
+
+  const LINES = [
+    'GIANLUIGI PRESENTS',
+    'A PORTFOLIO PRODUCTION',
+    'CODE AND PIXELS BY NIGHT',
+    'STARRING: TYPE SCRIPT & SHADERS'
+  ];
+  function drawScroller(t, local){
+    /* copper-bar glow edges framing the text band */
+    const midY = H/2, band = 150;
+    for (const by of [midY - band/2, midY + band/2]){
+      const g = ctx.createLinearGradient(0, by - 14, 0, by + 14);
+      g.addColorStop(0, 'rgba(124,58,237,0)');
+      g.addColorStop(0.5, 'rgba(167,139,250,0.55)');
+      g.addColorStop(1, 'rgba(124,58,237,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, by - 14 + Math.sin(t*0.004)*4, W, 28);
+    }
+    const fs = Math.min(44, Math.max(22, W / 24));
+    ctx.font = fs + 'px VT323, monospace';
+    ctx.textBaseline = 'middle';
+    const cw = ctx.measureText('M').width;
+    LINES.forEach((line, i) => {
+      const start = 200 + i * 750, dur = 2600;
+      const p = (local - start) / dur;
+      if (p < 0 || p > 1) return;
+      const x0 = W - p * (W + line.length * cw);
+      for (let c = 0; c < line.length; c++){
+        const x = x0 + c * cw;
+        if (x < -cw || x > W + cw) continue;
+        const y = midY + Math.sin((x + t * 0.25) * 0.02 + i) * 34;
+        ctx.shadowColor = '#8b5cf6'; ctx.shadowBlur = 10;
+        ctx.fillStyle = '#e6e6f0';
+        ctx.fillText(line[c], x, y);
+      }
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  function drawLogo(t, local){
+    const p = Math.min(1, local / 1600);
+    /* neon flicker: mostly on, brief deterministic dropouts */
+    const fl = Math.sin(t * 0.021) + Math.sin(t * 0.047 + 1.7) + Math.sin(t * 0.011);
+    const on = fl > -1.35 ? 1 : 0.12;
+    const a = p * on;
+    const fs = Math.min(110, Math.max(46, W / 9));
+    ctx.font = fs + 'px VT323, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#8b5cf6'; ctx.shadowBlur = 26;
+    ctx.strokeStyle = 'rgba(167,139,250,' + a + ')';
+    ctx.lineWidth = 2;
+    ctx.strokeText('GIANLUIGI', W/2, H/2 - 10);
+    ctx.shadowBlur = 46;
+    ctx.strokeText('GIANLUIGI', W/2, H/2 - 10);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(230,230,240,' + a * 0.9 + ')';
+    ctx.font = Math.round(fs * 0.3) + 'px VT323, monospace';
+    ctx.fillText('A PORTFOLIO PRODUCTION', W/2, H/2 + fs * 0.62);
+    ctx.textAlign = 'left';
+  }
+
+  const PHASES = { stars: 1500, plasma: 2800, scroll: 5600, logo: 7200, end: 8600 };
+  function finish(){
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    el.classList.add('gone');
+    setTimeout(() => el.remove(), 800);
+    document.body.classList.add('show-running');
+  }
+  function loop(now){
+    if (done) return;
+    const t = now - T0;
+    if (t >= PHASES.end){ finish(); return; }
+    ctx.clearRect(0, 0, W, H);
+    if (t < PHASES.stars){
+      drawStars(t, 1);
+    } else if (t < PHASES.plasma){
+      drawStars(t, 0.25);
+      drawPlasma(t, (t - PHASES.stars) / (PHASES.plasma - PHASES.stars));
+    } else if (t < PHASES.scroll){
+      drawPlasma(t, 0.85);
+    } else if (t < PHASES.logo){
+      drawPlasma(t, 0.55);
+      drawScroller(t, t - PHASES.scroll);
+    } else {
+      const fade = Math.min(1, (t - PHASES.logo) / 700);
+      drawPlasma(t, 0.4 * (1 - fade) + 0.08);
+      drawLogo(t, t - PHASES.logo);
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame(loop);
+  const skip = () => finish();
+  window.addEventListener('keydown', skip, { once: true });
+  el.addEventListener('pointerdown', skip, { once: true });
+})();
+/* ============ act canvases: register + pause off-screen ============ */
+const fxCanvases = document.querySelectorAll('canvas[data-fx]');
+fxCanvases.forEach(cv => {
+  const item = FX.register(cv, cv.dataset.fx, { density: cv.dataset.density });
+  item._visible = true;
+  cv._fx = item;
+});
+function syncRunning(){
+  for (const it of FX.items) it.running = it._visible !== false && !document.hidden;
+}
+const fxObserver = new IntersectionObserver(entries => {
+  for (const e of entries){
+    const item = e.target._fx;
+    if (item) item._visible = e.isIntersecting;
+  }
+  syncRunning();
+}, { rootMargin: '80px' });
+fxCanvases.forEach(cv => fxObserver.observe(cv));
+document.addEventListener('visibilitychange', syncRunning);
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => FX.items.forEach(it => FX.resize(it)), 180);
+});
+
+/* scroll-reveal for panels/cards */
+const revealObserver = new IntersectionObserver(entries => {
+  for (const e of entries){
+    if (e.isIntersecting){ e.target.classList.add('in'); revealObserver.unobserve(e.target); }
+  }
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+/* master loop */
+(function loop(now){
+  FX.frame(now || 0);
+  requestAnimationFrame(loop);
+})(performance.now());
+/* ============ sprite rater: pixel sprites dancing to the BPM ============ */
+const SPRITE_PAL = { a: '#a78bfa', b: '#8b5cf6', c: '#7c3aed', g: '#4ade80', y: '#fbbf24', w: '#e6e6f0', k: '#0a0a0f' };
+const SPRITES = [
+  { name: 'SHIP', px: [
+    '...a...',
+    '..aaa..',
+    '.aawaa.',
+    '.aaaaa.',
+    'baa.aab',
+    'b.c.c.b',
+    '..y.y..',
+    '...y...'
+  ]},
+  { name: 'KNIGHT', px: [
+    '..g....',
+    '.cc....',
+    '.www...',
+    '.wkwkw.',
+    '.wwwww.',
+    '..aba..',
+    '.baaab.',
+    '..b.b..'
+  ]},
+  { name: 'CAR', px: [
+    '.......',
+    '..aaa..',
+    '.aaaaa.',
+    'yaaaaay',
+    'kkbbbk.',
+    '.k.k...',
+    '.......',
+    'ggggggg'
+  ]},
+  { name: 'TOWER', px: [
+    '...g...',
+    '..yy...',
+    '..bb...',
+    '.bwwb..',
+    '.bbbb..',
+    '.bwwb..',
+    'ccbbbbc',
+    'ccccccc'
+  ]}
+];
+Modes.sprites = function(it, t, staticFrame){
+  const ctx = it.ctx;
+  ctx.fillStyle = '#0d0d14';
+  ctx.fillRect(0, 0, it.w, it.h);
+  /* faint grid floor */
+  ctx.strokeStyle = 'rgba(139,92,246,0.18)';
+  ctx.lineWidth = 1;
+  for (let y = it.h - 26; y < it.h; y += 8){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(it.w, y); ctx.stroke();
+  }
+  const pxSize = Math.max(4, Math.min(7, Math.floor(it.w / 160)));
+  const slot = it.w / SPRITES.length;
+  SPRITES.forEach((sp, i) => {
+    const phase = i * (TAU / SPRITES.length);
+    const bob = staticFrame ? 0 : Math.sin(t / 60000 * BPM * TAU + phase) * 14;
+    const beat = staticFrame ? 0 : Math.max(0, Math.sin(t / 60000 * BPM * TAU + phase));
+    const sx = slot * i + slot / 2 - (sp.px[0].length * pxSize) / 2;
+    const sy = it.h / 2 - (sp.px.length * pxSize) / 2 + bob - beat * 6;
+    ctx.shadowColor = '#8b5cf6';
+    ctx.shadowBlur = 6 + 10 * beat;
+    sp.px.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++){
+        const ch = row[rx];
+        if (ch === '.') continue;
+        ctx.fillStyle = SPRITE_PAL[ch] || '#a78bfa';
+        ctx.fillRect(Math.round(sx + rx * pxSize), Math.round(sy + ry * pxSize), pxSize, pxSize);
+      }
+    });
+    ctx.shadowBlur = 0;
+    ctx.font = '16px VT323, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = staticFrame ? '#9494ad' : 'rgba(148,148,173,' + (0.5 + 0.5 * beat) + ')';
+    ctx.fillText(sp.name, slot * i + slot / 2, it.h - 8);
+    ctx.textAlign = 'left';
+  });
+};
+/* ============ easter eggs ============ */
+function toast(msg, color){
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  if (color) el.style.borderColor = color, el.style.color = color;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.classList.add('out'), 2200);
+  setTimeout(() => el.remove(), 2700);
+}
+
+/* egg #2: hover glitch is pure CSS (.glitch:hover) — nothing to do here */
+
+/* egg #4: hidden pixel heart in the hero */
+document.getElementById('hp-heart').addEventListener('click', () => {
+  toast('HP +1', '#fbbf24');
+});
+
+/* egg #3: hidden pixel cat in Act IV */
+(function(){
+  const cat = document.getElementById('pixel-cat');
+  const bubble = document.getElementById('cat-bubble');
+  let meows = 0, bubbleTimer = 0;
+  const LINES = ['meow.', 'mrrp?', '*stretches*', 'purr.exe running', 'meow (9600 baud)'];
+  cat.addEventListener('click', () => {
+    meows++;
+    bubble.textContent = LINES[(meows - 1) % LINES.length] + '  [meows: ' + meows + ']';
+    bubble.classList.add('show');
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => bubble.classList.remove('show'), 1800);
+    if (meows === 9) toast('CAT ACHIEVEMENT: NINE LIVES', '#4ade80');
+  });
+})();
+
+/* egg #1: Konami code → TRUE ENDING crawl */
+(function(){
+  const SEQ = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let pos = 0;
+  const overlay = document.getElementById('crawl-overlay');
+  function openCrawl(){
+    overlay.classList.add('open');
+    /* restart the crawl animation */
+    const stage = overlay.querySelector('.crawl-stage');
+    const title = document.getElementById('crawl-title');
+    stage.style.animation = 'none'; title.style.animation = 'none';
+    void stage.offsetWidth;
+    stage.style.animation = ''; title.style.animation = '';
+    overlay.focus && overlay.focus();
+  }
+  function closeCrawl(){ overlay.classList.remove('open'); }
+  window.addEventListener('keydown', e => {
+    if (overlay.classList.contains('open')){
+      if (e.key === 'Escape') closeCrawl();
+      return;
+    }
+    if (e.key === SEQ[pos]){
+      pos++;
+      if (pos === SEQ.length){ pos = 0; openCrawl(); }
+    } else {
+      pos = (e.key === SEQ[0]) ? 1 : 0;
+    }
+  });
+  overlay.addEventListener('click', closeCrawl);
+})();
+
+/* contact form: demo flavor, no backend */
+document.querySelector('#contact form').addEventListener('submit', () => {
+  toast('INSERT COIN ACCEPTED — demo only, no server here', '#fbbf24');
+});
+</script>
+</body>
+</html>

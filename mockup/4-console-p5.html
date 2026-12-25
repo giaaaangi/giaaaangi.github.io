@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIANLUIGI — PRESS START</title>
+<meta name="description" content="Portfolio of Gianluigi — Fullstack Developer, Game Programmer, Technical Artist. 16-bit console UI × Persona 5 attitude.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   GIANLUIGI — "16-BIT CONSOLE GAME × Persona-5 attitude"
+   Chunky pixel frames, slanted sticker energy, halftone + dither.
+   Violet heist-movie title screen. Never a P5 copy.
+   ============================================================ */
+:root{
+  --bg:          #0a0a0f;
+  --bg-2:        #12121a;
+  --surface:     #1a1a26;
+  --violet:      #8b5cf6;
+  --violet-light:#a78bfa;
+  --violet-deep: #7c3aed;
+  --white:       #f5f5fa;
+  --text:        #e6e6f0;
+  --muted:       #9494ad;
+  --gold:        #fbbf24;
+  --green:       #4ade80;
+  --px:          4px;   /* pixel unit */
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:92px;
+}
+body{
+  font-family:'VT323', monospace;
+  background:var(--bg);
+  color:var(--text);
+  font-size:20px;
+  line-height:1.5;
+  overflow-x:hidden;
+}
+::selection{ background:var(--violet); color:var(--white); }
+a{ color:var(--violet-light); text-decoration:none; }
+img,svg{ image-rendering:pixelated; }
+svg{ shape-rendering:crispEdges; }
+:focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:3px;
+}
+/* subtle CRT layer: faint scanlines + soft violet vignette */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  z-index:900;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    0deg,
+    rgba(0,0,0,.13) 0px, rgba(0,0,0,.13) 1px,
+    transparent 1px, transparent 3px
+  );
+  opacity:.5;
+  animation:crt-breathe 7s steps(14) infinite;
+}
+body::after{
+  content:"";
+  position:fixed; inset:0;
+  z-index:901;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%,
+    transparent 58%, rgba(5,4,12,.4) 100%);
+}
+@keyframes crt-breathe{
+  0%,100%{ opacity:.5; } 50%{ opacity:.42; }
+}
+/* ---------- helpers: pixel frames, dither, stickers ---------- */
+.wrap{ max-width:1200px; margin:0 auto; padding:0 32px; }
+
+/* chunky pixel frame: hard border + hard offset shadows, no radius */
+.pxframe{
+  border:3px solid var(--violet-deep);
+  background:var(--surface);
+  box-shadow:
+    6px 6px 0 #05050a,
+    6px 6px 0 3px rgba(124,58,237,.28);
+  border-radius:0;
+}
+/* pixel dither (checkerboard) texture */
+.dither{
+  background-image:repeating-conic-gradient(
+    rgba(139,92,246,.10) 0% 25%, transparent 0% 50%);
+  background-size:8px 8px;
+}
+.dither-dense{
+  background-image:repeating-conic-gradient(
+    rgba(124,58,237,.16) 0% 25%, transparent 0% 50%);
+  background-size:6px 6px;
+}
+/* halftone dots */
+.halftone{
+  background-image:radial-gradient(rgba(167,139,250,.14) 1.5px, transparent 1.6px);
+  background-size:14px 14px;
+}
+/* white-on-violet inverse block */
+.inverse{
+  background:var(--violet-deep);
+  color:var(--white);
+}
+
+/* rotated sticker tags (±2–4deg) */
+.sticker{
+  display:inline-block;
+  padding:2px 12px 1px;
+  font-size:17px;
+  letter-spacing:1px;
+  background:var(--violet);
+  color:var(--white);
+  box-shadow:3px 3px 0 #05050a;
+  transform:rotate(-2deg);
+}
+.sticker.r{ transform:rotate(2.5deg); }
+.sticker.gold{ background:var(--gold); color:#141005; }
+.sticker.white{ background:var(--white); color:#17102b; }
+.sticker.ghost{
+  background:transparent; color:var(--violet-light);
+  border:2px solid var(--violet);
+  box-shadow:none;
+}
+
+/* pixel button: hard shadow presses in on active */
+.pxbtn{
+  display:inline-block;
+  font-family:'VT323', monospace;
+  font-size:24px;
+  letter-spacing:2px;
+  padding:10px 26px 8px;
+  background:var(--violet);
+  color:var(--white);
+  border:3px solid #05050a;
+  box-shadow:5px 5px 0 var(--violet-deep), 5px 5px 0 3px #05050a;
+  cursor:pointer;
+  transition:transform .08s steps(2), box-shadow .08s steps(2), background .08s steps(2);
+  transform:skewX(-4deg);
+}
+.pxbtn > span{ display:inline-block; transform:skewX(4deg); }
+.pxbtn:hover{
+  background:var(--violet-light);
+  transform:skewX(-4deg) translate(-2px,-2px);
+  box-shadow:7px 7px 0 var(--violet-deep), 7px 7px 0 3px #05050a;
+}
+.pxbtn:active{
+  transform:skewX(-4deg) translate(3px,3px);
+  box-shadow:1px 1px 0 var(--violet-deep), 1px 1px 0 3px #05050a;
+}
+.pxbtn.ghostbtn{
+  background:transparent; color:var(--violet-light);
+  border-color:var(--violet);
+  box-shadow:5px 5px 0 rgba(124,58,237,.45), 5px 5px 0 3px #05050a;
+}
+.pxbtn.ghostbtn:hover{ background:var(--violet-deep); color:var(--white); }
+
+/* section slant bands: diagonal top/bottom cuts */
+.slant-top{ clip-path:polygon(0 3.5vw, 100% 0, 100% 100%, 0 100%); }
+.slant-top.flip{ clip-path:polygon(0 0, 100% 3.5vw, 100% 100%, 0 100%); }
+.sec{
+  position:relative;
+  padding:110px 0 120px;
+}
+.sec.alt{ background:var(--bg-2); }
+.sec-head{ margin-bottom:56px; }
+.kicker{
+  display:inline-block;
+  font-size:19px;
+  letter-spacing:3px;
+  color:var(--gold);
+  margin-bottom:6px;
+}
+.sec-title{
+  font-size:clamp(52px, 7vw, 92px);
+  line-height:.95;
+  color:var(--white);
+  text-shadow:
+    4px 4px 0 var(--violet-deep),
+    8px 8px 0 #05050a,
+    0 0 26px rgba(139,92,246,.35); /* soft violet glow */
+  display:inline-block;
+  transform:skewX(-6deg) rotate(-1deg);
+}
+.sec-title .bang{ color:var(--gold); }
+/* pixel burst behind headings: stepped star via two rotated squares is
+   replaced by an inline SVG burst (blocky, crispEdges) in markup */
+/* ---------- nav: HUD bar + skewed sticker items ---------- */
+.topbar{
+  position:fixed; top:0; left:0; right:0;
+  z-index:800;
+  background:rgba(10,10,15,.92);
+  border-bottom:3px solid var(--violet-deep);
+  box-shadow:0 4px 0 #05050a;
+  backdrop-filter:blur(2px);
+}
+.topbar-in{
+  max-width:1200px; margin:0 auto;
+  padding:14px 32px;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:16px;
+}
+.logo{
+  font-size:34px;
+  color:var(--white);
+  letter-spacing:2px;
+  line-height:1;
+  display:inline-block;
+  transform:skewX(-8deg);
+  background:var(--violet-deep);
+  padding:4px 14px 2px;
+  box-shadow:4px 4px 0 #05050a;
+  position:relative;
+  cursor:pointer;
+  user-select:none;
+}
+.logo:hover{ animation:glitch-jerk .28s steps(2) both; }
+.logo::after{
+  content:"";
+  position:absolute; left:6px; bottom:-10px;
+  width:36px; height:4px;
+  background:var(--gold);
+}
+nav ul{
+  display:flex; gap:10px; list-style:none; flex-wrap:wrap;
+}
+nav a{
+  display:inline-block;
+  font-size:21px;
+  letter-spacing:2px;
+  color:var(--text);
+  background:var(--surface);
+  border:2px solid #05050a;
+  box-shadow:3px 3px 0 var(--violet-deep);
+  padding:4px 14px 2px;
+  transform:skewX(-10deg);
+  transition:transform .08s steps(2), background .08s steps(2), color .08s steps(2);
+}
+nav a > span{ display:inline-block; transform:skewX(10deg); }
+nav a:hover{
+  background:var(--violet);
+  color:var(--white);
+  transform:skewX(-10deg) rotate(-3deg) translateY(-2px);
+}
+nav a:active{ transform:skewX(-10deg) translate(2px,2px); }
+
+/* ---------- hero: title screen × P5 splash ---------- */
+.hero{
+  position:relative;
+  min-height:100vh;
+  display:flex; align-items:center;
+  padding:150px 0 120px;
+  background:
+    linear-gradient(115deg, transparent 55%, rgba(124,58,237,.14) 55.2%),
+    var(--bg);
+  overflow:hidden;
+}
+/* pixel starburst behind the H1 (blocky SVG lives in markup) */
+.hero-burst{
+  position:absolute;
+  top:44%; left:56%;
+  width:min(760px, 82vw);
+  transform:translate(-50%,-50%) rotate(9deg);
+  opacity:.5;
+  pointer-events:none;
+}
+.hero-in{ position:relative; z-index:2; }
+.eyebrow{
+  display:inline-block;
+  font-size:22px;
+  letter-spacing:3px;
+  color:var(--green);
+  background:#05050a;
+  border:2px solid var(--green);
+  padding:2px 14px 0;
+  margin-bottom:26px;
+  box-shadow:4px 4px 0 rgba(74,222,128,.25);
+  animation:blink-soft 2.4s steps(2) infinite;
+}
+.hero h1{
+  font-size:clamp(64px, 12vw, 150px);
+  line-height:.9;
+  color:var(--white);
+  letter-spacing:2px;
+  transform:skewX(-7deg) rotate(-2deg);
+  text-shadow:
+    5px 5px 0 var(--violet-deep),
+    10px 10px 0 #05050a,
+    0 0 34px rgba(139,92,246,.45);
+  display:inline-block;
+  position:relative;
+  cursor:pointer;
+  user-select:none;
+}
+.hero h1:hover{ animation:glitch-jerk .3s steps(2) both; }
+.hero h1 .glow{
+  position:absolute; inset:0;
+  pointer-events:none;
+  color:transparent;
+  text-shadow:0 0 42px rgba(167,139,250,.5);
+}
+.role-line{
+  margin:30px 0 10px;
+  font-size:clamp(22px, 2.6vw, 30px);
+  letter-spacing:2px;
+  color:var(--violet-light);
+  transform:skewX(-7deg);
+  display:inline-block;
+}
+.tagline{
+  font-size:24px;
+  color:var(--muted);
+  max-width:560px;
+  margin-bottom:44px;
+}
+.tagline b{ color:var(--text); font-weight:normal; }
+.cta-row{
+  display:flex; gap:22px; flex-wrap:wrap; align-items:center;
+}
+.press-start{
+  margin-top:60px;
+  font-size:20px;
+  letter-spacing:4px;
+  color:var(--muted);
+}
+.press-start .blink{ color:var(--gold); animation:blink-soft 1.1s steps(2) infinite; }
+@keyframes blink-soft{ 0%,60%{opacity:1;} 61%,100%{opacity:.25;} }
+
+/* hidden pixel heart in the hero (easter egg #4) */
+.pxheart{
+  position:absolute;
+  right:8%; bottom:14%;
+  z-index:3;
+  background:none; border:none; padding:6px;
+  cursor:pointer;
+  opacity:.65;
+  transform:rotate(6deg);
+  transition:transform .1s steps(2), opacity .1s steps(2);
+}
+.pxheart:hover{ opacity:1; transform:rotate(6deg) scale(1.25); }
+.pxheart .hp-tip{
+  position:absolute; left:50%; bottom:calc(100% + 6px);
+  transform:translateX(-50%);
+  font-size:15px; color:var(--muted);
+  white-space:nowrap; opacity:0;
+  transition:opacity .12s steps(2);
+  pointer-events:none;
+}
+.pxheart:hover .hp-tip, .pxheart:focus-visible .hp-tip{ opacity:1; }
+/* ---------- about: dialog box + pixel player card ---------- */
+.about-grid{
+  display:grid;
+  grid-template-columns:1.6fr 1fr;
+  gap:48px;
+  align-items:start;
+}
+.dialog{
+  position:relative;
+  background:var(--surface);
+  border:3px solid var(--white);
+  box-shadow:8px 8px 0 #05050a, 8px 8px 0 3px var(--violet-deep);
+  padding:34px 36px 30px;
+}
+/* RPG dialog triangle cursor */
+.dialog::before{
+  content:"";
+  position:absolute; left:26px; bottom:-18px;
+  border:9px solid transparent;
+  border-top-color:var(--white);
+  animation:dialog-bob .9s steps(2) infinite;
+}
+@keyframes dialog-bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(5px);} }
+.dialog .who{
+  position:absolute; top:-18px; left:24px;
+  background:var(--violet-deep); color:var(--white);
+  padding:2px 14px 0;
+  font-size:19px; letter-spacing:2px;
+  box-shadow:3px 3px 0 #05050a;
+  transform:rotate(-2deg);
+}
+.dialog p{ margin-bottom:18px; font-size:21px; }
+.dialog p:last-child{ margin-bottom:0; }
+.dialog p b{ color:var(--violet-light); font-weight:normal; }
+.dialog .choice{
+  margin-top:22px; padding-top:14px;
+  border-top:2px dashed rgba(139,92,246,.4);
+  color:var(--muted); font-size:19px;
+}
+.dialog .choice .sel{ color:var(--gold); }
+
+/* player card */
+.player-card{
+  background:var(--bg-2);
+  border:3px solid var(--violet);
+  box-shadow:6px 6px 0 #05050a;
+  padding:26px 24px;
+  transform:rotate(1.5deg);
+}
+.player-card h3{
+  font-size:26px; color:var(--gold); letter-spacing:2px;
+  margin-bottom:14px;
+  text-shadow:2px 2px 0 #05050a;
+}
+.stat{ margin-bottom:14px; }
+.stat .lbl{
+  display:flex; justify-content:space-between;
+  font-size:18px; color:var(--muted); letter-spacing:1px;
+}
+.stat .lbl b{ color:var(--text); font-weight:normal; }
+/* pixel health-bar made of chunky cells */
+.hpbar{
+  display:flex; gap:3px; margin-top:5px;
+}
+.hpbar i{
+  width:14px; height:12px;
+  background:#26263a;
+}
+.hpbar i.on{ background:var(--violet); box-shadow:0 0 8px rgba(139,92,246,.6); }
+.hpbar i.gold.on{ background:var(--gold); box-shadow:0 0 8px rgba(251,191,36,.5); }
+.player-card .card-note{
+  margin-top:16px; font-size:17px; color:var(--muted);
+  transform:rotate(-1deg);
+}
+.player-card .sticker-row{ margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
+
+/* ---------- timeline: slanted zigzag level path ---------- */
+.tl-path{
+  position:relative;
+  padding:20px 0 10px;
+}
+.tl-path::before{
+  /* dashed level-path line down the middle */
+  content:"";
+  position:absolute; left:50%; top:0; bottom:0;
+  width:6px; transform:translateX(-50%);
+  background:repeating-linear-gradient(
+    180deg, var(--violet-deep) 0 14px, transparent 14px 26px);
+  opacity:.6;
+}
+.tl-item{
+  position:relative;
+  width:calc(50% - 56px);
+  margin-bottom:56px;
+}
+.tl-item:nth-child(odd){ margin-left:auto; }
+.tl-card{
+  position:relative;
+  background:var(--surface);
+  border:3px solid var(--violet-deep);
+  box-shadow:6px 6px 0 #05050a;
+  padding:22px 26px 20px;
+  transform:skewX(-2deg);
+  transition:transform .1s steps(3), border-color .1s steps(2);
+}
+.tl-item:nth-child(even) .tl-card{ transform:skewX(2deg); }
+.tl-card:hover{
+  border-color:var(--violet-light);
+  transform:skewX(-2deg) translate(-3px,-3px);
+}
+.tl-item:nth-child(even) .tl-card:hover{ transform:skewX(2deg) translate(3px,-3px); }
+.tl-card > *{ transform:skewX(2deg); }
+.tl-item:nth-child(even) .tl-card > *{ transform:skewX(-2deg); }
+/* pixel node on the path */
+.tl-node{
+  position:absolute; top:34px;
+  width:22px; height:22px;
+  background:var(--gold);
+  border:3px solid #05050a;
+  box-shadow:0 0 0 3px var(--violet-deep), 0 0 16px rgba(251,191,36,.5);
+  transform:rotate(45deg);
+}
+.tl-item:nth-child(odd) .tl-node{ left:-70px; }
+.tl-item:nth-child(even) .tl-node{ right:-70px; }
+.tl-years{
+  display:inline-block;
+  font-size:19px; letter-spacing:2px;
+  color:#141005;
+  background:var(--gold);
+  padding:1px 10px 0;
+  transform:rotate(-2deg);
+  box-shadow:2px 2px 0 #05050a;
+  margin-bottom:10px;
+}
+.tl-title{
+  font-size:28px; color:var(--white); line-height:1.1;
+  text-shadow:2px 2px 0 var(--violet-deep);
+}
+.tl-org{ font-size:20px; color:var(--violet-light); margin:2px 0 8px; }
+.tl-desc{ font-size:19px; color:var(--muted); }
+/* ---------- projects: angular pixel sticker cards ---------- */
+.proj-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:34px;
+}
+.proj-card{
+  position:relative;
+  background:var(--surface);
+  border:3px solid var(--violet-deep);
+  box-shadow:7px 7px 0 #05050a;
+  padding:28px 26px 24px;
+  display:flex; flex-direction:column;
+  transition:transform .1s steps(3), box-shadow .1s steps(3), border-color .1s steps(2);
+}
+.proj-card:nth-child(1){ transform:rotate(-1.2deg); }
+.proj-card:nth-child(2){ transform:rotate(1deg) translateY(14px); }
+.proj-card:nth-child(3){ transform:rotate(-0.6deg); }
+.proj-card:hover{
+  transform:rotate(0deg) translate(-4px,-4px);
+  border-color:var(--violet-light);
+  box-shadow:11px 11px 0 #05050a, 11px 11px 0 3px rgba(124,58,237,.35);
+}
+/* corner slash: diagonal pixel cut on the card's top-right */
+.proj-card::before{
+  content:"";
+  position:absolute; top:-3px; right:-3px;
+  width:46px; height:46px;
+  background:
+    linear-gradient(225deg, var(--violet) 0 50%, transparent 50.5%);
+  border-left:3px solid var(--violet-deep);
+  border-bottom:3px solid var(--violet-deep);
+}
+.proj-num{
+  font-size:17px; color:var(--muted); letter-spacing:3px;
+  margin-bottom:8px;
+}
+.proj-title{
+  font-size:32px; color:var(--white); line-height:1;
+  text-shadow:3px 3px 0 var(--violet-deep);
+  margin-bottom:10px;
+}
+.proj-desc{ font-size:20px; color:var(--muted); margin-bottom:18px; flex-grow:1; }
+.tag-row{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+.tag-row .sticker{ font-size:15px; padding:1px 9px 0; }
+.proj-links{ display:flex; gap:14px; }
+.proj-links a{
+  font-size:19px; letter-spacing:1px;
+  color:var(--violet-light);
+  border-bottom:3px solid var(--violet-deep);
+  padding-bottom:1px;
+  transition:color .08s steps(2), border-color .08s steps(2);
+}
+.proj-links a:hover{ color:var(--gold); border-color:var(--gold); }
+.proj-links a::before{ content:"▶ "; color:var(--violet); font-size:14px; }
+
+/* ---------- games: tilted cartridge shelf ---------- */
+.cart-shelf{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:38px 30px;
+  padding-top:14px;
+}
+.cart{
+  position:relative;
+  display:flex; flex-direction:column;
+  transition:transform .12s steps(3);
+}
+.cart:nth-child(1){ transform:rotate(-2.4deg); }
+.cart:nth-child(2){ transform:rotate(1.8deg) translateY(10px); }
+.cart:nth-child(3){ transform:rotate(-1.4deg) translateY(4px); }
+.cart:nth-child(4){ transform:rotate(2.6deg) translateY(14px); }
+.cart:hover{ transform:rotate(0deg) translateY(-6px); z-index:2; }
+/* cartridge shell with grip notch */
+.cart-shell{
+  background:var(--surface);
+  border:3px solid #05050a;
+  box-shadow:6px 6px 0 var(--violet-deep), 6px 6px 0 3px #05050a;
+  padding:10px;
+  position:relative;
+}
+.cart-shell::before{
+  /* cartridge top grip lines */
+  content:"";
+  position:absolute; top:0; left:14px; right:14px; height:6px;
+  background:repeating-linear-gradient(
+    90deg, #05050a 0 6px, transparent 6px 12px);
+  opacity:.5;
+}
+.cart-label{
+  border:2px solid var(--violet-deep);
+  background:var(--bg-2);
+  padding:8px;
+}
+.cart-thumb{
+  display:block; width:100%;
+  border:2px solid #05050a;
+  background:#08080e;
+}
+/* gold ▶ selection strip appears on hover/focus */
+.cart-sel{
+  display:flex; align-items:center; gap:8px;
+  margin-top:8px;
+  font-size:16px; letter-spacing:2px;
+  color:var(--gold);
+  opacity:0;
+  transition:opacity .1s steps(2);
+}
+.cart-sel::before{ content:"▶"; animation:blink-soft 1s steps(2) infinite; }
+.cart:hover .cart-sel, .cart:focus-within .cart-sel{ opacity:1; }
+.cart-body{
+  background:var(--bg-2);
+  border:3px solid #05050a; border-top:none;
+  box-shadow:6px 6px 0 rgba(5,5,10,.9);
+  padding:16px 14px 18px;
+  flex-grow:1;
+  display:flex; flex-direction:column;
+}
+.cart-title{
+  font-size:26px; color:var(--white); line-height:1.05;
+  text-shadow:2px 2px 0 var(--violet-deep);
+  margin-bottom:6px;
+}
+.cart:hover .cart-title{ color:var(--gold); }
+.cart-desc{ font-size:18px; color:var(--muted); margin-bottom:10px; flex-grow:1; }
+.cart-meta{ font-size:16px; color:var(--violet-light); letter-spacing:1px; margin-bottom:6px; }
+.cart .sticker{ align-self:flex-start; font-size:14px; margin-bottom:10px; }
+.cart-note{ font-size:15px; color:var(--gold); margin-bottom:8px; }
+.cart-links{ display:flex; gap:12px; flex-wrap:wrap; }
+.cart-links a{
+  font-size:17px; letter-spacing:1px;
+  color:var(--text);
+  border:2px solid var(--violet-deep);
+  padding:0 8px;
+  box-shadow:2px 2px 0 #05050a;
+  transition:background .08s steps(2), color .08s steps(2), transform .08s steps(2);
+}
+.cart-links a:hover{
+  background:var(--gold); color:#141005;
+  border-color:#05050a;
+  transform:translate(-1px,-1px);
+}
+/* ---------- contact: high-contrast inverse dialog band ---------- */
+.contact-band{
+  position:relative;
+  background:var(--violet-deep);
+  color:var(--white);
+  padding:130px 0 140px;
+  clip-path:polygon(0 4vw, 100% 0, 100% calc(100% - 3vw), 0 100%);
+  margin-top:40px;
+}
+.contact-band::before{
+  /* white pixel-dither over the violet, kept subtle */
+  content:"";
+  position:absolute; inset:0;
+  background-image:repeating-conic-gradient(
+    rgba(245,245,250,.07) 0% 25%, transparent 0% 50%);
+  background-size:10px 10px;
+  pointer-events:none;
+}
+.contact-band .wrap{ position:relative; z-index:1; }
+.contact-band .kicker{ color:var(--gold); }
+.contact-band .sec-title{
+  text-shadow:4px 4px 0 #05050a, 8px 8px 0 rgba(5,5,10,.4);
+}
+.contact-sub{
+  font-size:23px; color:#e9e2ff; max-width:640px; margin:18px 0 46px;
+}
+.contact-grid{
+  display:grid; grid-template-columns:1.2fr .8fr; gap:44px; align-items:start;
+}
+.contact-form{
+  background:#05050a;
+  border:3px solid var(--white);
+  box-shadow:8px 8px 0 rgba(5,5,10,.55);
+  padding:32px 30px 28px;
+}
+.field{ margin-bottom:20px; }
+.field label{
+  display:block;
+  font-size:19px; letter-spacing:2px;
+  color:var(--gold);
+  margin-bottom:6px;
+}
+.field label::before{ content:"▸ "; color:var(--violet-light); }
+.field input, .field textarea{
+  width:100%;
+  font-family:'VT323', monospace;
+  font-size:21px;
+  color:var(--text);
+  background:var(--surface);
+  border:2px solid var(--violet);
+  padding:8px 12px 6px;
+  border-radius:0;
+  transition:border-color .08s steps(2), box-shadow .08s steps(2);
+}
+.field textarea{ min-height:110px; resize:vertical; }
+.field input:focus, .field textarea:focus{
+  outline:none;
+  border-color:var(--gold);
+  box-shadow:0 0 0 2px rgba(251,191,36,.35), 4px 4px 0 #05050a;
+}
+.field input::placeholder, .field textarea::placeholder{ color:#55556e; }
+.contact-side .big-note{
+  font-size:26px; line-height:1.2;
+  transform:rotate(-1.5deg);
+  margin-bottom:22px;
+}
+.contact-side .big-note .hl{
+  background:var(--white); color:#17102b;
+  padding:0 8px;
+  box-shadow:3px 3px 0 #05050a;
+}
+.contact-side p{ font-size:20px; color:#ded6f7; margin-bottom:14px; }
+.contact-side .sticker{ margin-top:8px; }
+
+/* ---------- footer ---------- */
+footer{
+  background:#05050a;
+  border-top:3px solid var(--violet-deep);
+  padding:34px 0 40px;
+  text-align:center;
+  position:relative;
+}
+footer .foot-line{ font-size:19px; color:var(--muted); letter-spacing:1px; }
+footer .foot-line .g{ color:var(--violet-light); }
+/* hidden pixel cat (easter egg #3) */
+.pxcat{
+  position:absolute; right:6%; bottom:20px;
+  background:none; border:none; padding:4px;
+  cursor:pointer;
+  opacity:.55;
+  transition:opacity .1s steps(2), transform .1s steps(2);
+}
+.pxcat:hover{ opacity:1; transform:translateY(-3px); }
+.meow{
+  position:absolute; right:0; bottom:calc(100% + 4px);
+  background:var(--white); color:#17102b;
+  font-size:16px; padding:2px 10px 0;
+  box-shadow:3px 3px 0 #05050a;
+  white-space:nowrap;
+  opacity:0;
+  transform:translateY(6px);
+  transition:opacity .12s steps(2), transform .12s steps(2);
+  pointer-events:none;
+}
+.meow.show{ opacity:1; transform:translateY(0); }
+.meow::after{
+  content:"";
+  position:absolute; right:14px; top:100%;
+  border:6px solid transparent;
+  border-top-color:var(--white);
+}
+/* ---------- easter eggs: glitch, toasts, ALL-OUT-ATTACK overlay ---------- */
+@keyframes glitch-jerk{
+  0%{ transform:skewX(-7deg) rotate(-2deg) translate(0,0);
+      filter:none; text-shadow:5px 5px 0 var(--violet-deep), 10px 10px 0 #05050a; }
+  25%{ transform:skewX(-7deg) rotate(-2deg) translate(-4px,2px) skewX(4deg);
+      text-shadow:-4px 0 0 var(--gold), 4px 0 0 var(--violet-light), 10px 10px 0 #05050a; }
+  50%{ transform:skewX(-7deg) rotate(-2deg) translate(3px,-2px);
+      text-shadow:4px 0 0 var(--violet), -3px 2px 0 var(--white);
+      clip-path:inset(12% 0 34% 0); }
+  75%{ transform:skewX(-7deg) rotate(-2deg) translate(-2px,1px) skewX(-3deg);
+      text-shadow:-3px 0 0 var(--gold), 3px 0 0 var(--violet-light);
+      clip-path:inset(48% 0 6% 0); }
+  100%{ transform:skewX(-7deg) rotate(-2deg) translate(0,0);
+      filter:none; text-shadow:5px 5px 0 var(--violet-deep), 10px 10px 0 #05050a;
+      clip-path:none; }
+}
+.logo:hover{ animation-name:glitch-jerk-logo; }
+@keyframes glitch-jerk-logo{
+  0%{ transform:skewX(-8deg); text-shadow:none; }
+  30%{ transform:skewX(-8deg) translate(-3px,1px);
+      text-shadow:-3px 0 0 var(--gold), 3px 0 0 var(--violet-light); }
+  60%{ transform:skewX(-8deg) translate(2px,-1px) skewX(3deg);
+      text-shadow:3px 0 0 var(--gold), -2px 0 0 var(--white);
+      clip-path:inset(20% 0 10% 0); }
+  100%{ transform:skewX(-8deg); text-shadow:none; clip-path:none; }
+}
+
+/* toast (cheat / HP / meow) */
+.toast{
+  position:fixed; left:50%; bottom:36px;
+  transform:translateX(-50%) translateY(120px) skewX(-6deg);
+  z-index:960;
+  background:var(--white); color:#17102b;
+  border:3px solid #05050a;
+  box-shadow:6px 6px 0 var(--violet-deep), 6px 6px 0 3px #05050a;
+  padding:10px 26px 8px;
+  font-size:24px; letter-spacing:2px;
+  transition:transform .18s steps(4);
+  pointer-events:none;
+}
+.toast .gold{ color:#9a6b00; }
+.toast.show{ transform:translateX(-50%) translateY(0) skewX(-6deg); }
+
+/* ALL-OUT-ATTACK overlay (konami payoff) */
+.aoa{
+  position:fixed; inset:0;
+  z-index:990;
+  display:none;
+  align-items:center; justify-content:center;
+  background:var(--violet-deep);
+  overflow:hidden;
+}
+.aoa.open{ display:flex; }
+.aoa::before{
+  /* diagonal white pixel stripes, P5-energy but violet */
+  content:"";
+  position:absolute; inset:-20%;
+  background:repeating-linear-gradient(-52deg,
+    transparent 0 46px,
+    rgba(245,245,250,.14) 46px 64px,
+    rgba(5,5,10,.18) 64px 78px);
+  animation:stripe-slide 1.2s steps(8) infinite;
+}
+@keyframes stripe-slide{ to{ transform:translateX(78px); } }
+.aoa-in{
+  position:relative; z-index:1;
+  text-align:center;
+  padding:24px;
+  transform:rotate(-3deg);
+}
+.aoa-burst{
+  position:absolute; top:50%; left:50%;
+  width:min(900px, 120vw);
+  transform:translate(-50%,-50%);
+  opacity:.35;
+  z-index:-1;
+  animation:burst-spin 3s steps(12) infinite;
+}
+@keyframes burst-spin{ to{ transform:translate(-50%,-50%) rotate(30deg); } }
+.aoa-kicker{
+  font-size:26px; letter-spacing:6px; color:var(--gold);
+  text-shadow:3px 3px 0 #05050a;
+  animation:blink-soft 0.9s steps(2) infinite;
+}
+.aoa-title{
+  font-size:clamp(56px, 11vw, 150px);
+  line-height:.9;
+  color:var(--white);
+  text-shadow:
+    6px 6px 0 #05050a,
+    12px 12px 0 rgba(5,5,10,.45),
+    0 0 40px rgba(245,245,250,.35);
+  margin:10px 0 18px;
+}
+.aoa-title .slantword{
+  display:inline-block;
+  background:var(--white); color:#3b17a8;
+  padding:0 16px;
+  box-shadow:6px 6px 0 #05050a;
+  transform:skewX(-8deg) rotate(2deg);
+}
+.aoa-tally{
+  font-size:30px; color:var(--white); letter-spacing:3px;
+  text-shadow:3px 3px 0 #05050a;
+  margin-bottom:6px;
+}
+.aoa-tally b{ color:var(--gold); font-weight:normal; font-size:44px; }
+.aoa-rank{
+  font-size:24px; color:#ded6f7; letter-spacing:2px; margin-bottom:30px;
+}
+.aoa-rank .r{ color:var(--gold); font-size:34px; text-shadow:2px 2px 0 #05050a; }
+.aoa .pxbtn{ font-size:26px; }
+
+/* ---------- motion & responsive ---------- */
+.reveal{
+  opacity:0;
+  transform:translateX(-46px) rotate(-1.5deg);
+  transition:opacity .34s steps(6), transform .34s steps(6);
+}
+.reveal.in{
+  opacity:1;
+  transform:translateX(0) rotate(0deg);
+}
+.reveal.from-right{ transform:translateX(46px) rotate(1.5deg); }
+
+@media (prefers-reduced-motion: reduce){
+  html{ scroll-behavior:auto; }
+  body::before{ animation:none; }
+  .reveal{ opacity:1; transform:none; transition:none; }
+  .eyebrow, .press-start .blink, .cart-sel::before,
+  .aoa::before, .aoa-burst, .aoa-kicker, .dialog::before{ animation:none; }
+  .pxbtn, nav a, .proj-card, .cart, .tl-card, .pxheart, .pxcat{ transition:none; }
+  .hero h1:hover, .logo:hover{ animation:none; }
+}
+
+@media (max-width: 1024px){
+  .cart-shelf{ grid-template-columns:repeat(2, 1fr); }
+  .proj-grid{ grid-template-columns:repeat(2, 1fr); }
+  .proj-card:nth-child(3){ grid-column:span 2; }
+}
+
+@media (max-width: 768px){
+  body{ font-size:19px; }
+  .wrap{ padding:0 20px; }
+  .topbar-in{ flex-direction:column; gap:10px; padding:10px 16px; }
+  html{ scroll-padding-top:130px; }
+  /* slants soften */
+  .slant-top{ clip-path:polygon(0 1.6vw, 100% 0, 100% 100%, 0 100%); }
+  .contact-band{ clip-path:polygon(0 2vw, 100% 0, 100% calc(100% - 1.5vw), 0 100%); }
+  .hero{ padding-top:170px; min-height:auto; }
+  .hero h1{ transform:skewX(-5deg) rotate(-1deg); }
+  .about-grid, .contact-grid{ grid-template-columns:1fr; }
+  .proj-grid{ grid-template-columns:1fr; }
+  .proj-card:nth-child(3){ grid-column:auto; }
+  .proj-card, .proj-card:nth-child(2){ transform:none; }
+  .cart-shelf{ grid-template-columns:1fr; }
+  .cart, .cart:nth-child(2), .cart:nth-child(3), .cart:nth-child(4){
+    transform:none;
+  }
+  .cart:hover{ transform:translateY(-4px); }
+  .tl-path::before{ left:14px; transform:none; }
+  .tl-item, .tl-item:nth-child(odd){
+    width:auto; margin-left:0;
+    padding-left:44px;
+  }
+  .tl-item:nth-child(odd) .tl-node,
+  .tl-item:nth-child(even) .tl-node{ left:4px; right:auto; }
+  .tl-card, .tl-item:nth-child(even) .tl-card{ transform:none; }
+  .tl-card > *, .tl-item:nth-child(even) .tl-card > *{ transform:none; }
+  .pxheart{ right:5%; bottom:8%; }
+  .pxcat{ right:5%; }
+  .hero-burst{ left:70%; opacity:.3; }
+}
+</style>
+</head>
+<body>
+<!-- shared pixel burst (blocky star), reused via <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="pxburst-ray">
+      <rect x="92" y="66" width="16" height="34"/>
+      <rect x="94" y="42" width="12" height="22"/>
+      <rect x="96" y="24" width="8" height="16"/>
+    </g>
+    <g id="pxburst">
+      <use href="#pxburst-ray"/>
+      <use href="#pxburst-ray" transform="rotate(45 100 100)"/>
+      <use href="#pxburst-ray" transform="rotate(90 100 100)"/>
+      <use href="#pxburst-ray" transform="rotate(135 100 100)"/>
+      <use href="#pxburst-ray" transform="rotate(180 100 100)"/>
+      <use href="#pxburst-ray" transform="rotate(225 100 100)"/>
+      <use href="#pxburst-ray" transform="rotate(270 100 100)"/>
+      <use href="#pxburst-ray" transform="rotate(315 100 100)"/>
+      <rect x="82" y="82" width="36" height="36"/>
+    </g>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <!-- SWAP: logo -->
+    <a class="logo" href="#home" aria-label="Gianluigi — back to top">G.</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#about"><span>ABOUT</span></a></li>
+        <li><a href="#timeline"><span>TIMELINE</span></a></li>
+        <li><a href="#projects"><span>PROJECTS</span></a></li>
+        <li><a href="#games"><span>GAMES</span></a></li>
+        <li><a href="#contact"><span>CONTACT</span></a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main>
+<!-- ===================== HERO ===================== -->
+<section class="hero" id="home">
+  <svg class="hero-burst" viewBox="0 0 200 200" aria-hidden="true" focusable="false"
+       fill="#7c3aed" opacity=".28"><use href="#pxburst"/></svg>
+  <div class="wrap hero-in">
+    <!-- SWAP: eyebrow / boot text -->
+    <p class="eyebrow reveal">&gt; BOOTING PORTFOLIO v16.BIT ... OK</p>
+    <br>
+    <!-- SWAP: name -->
+    <h1 class="reveal">GIANLUIGI<span class="glow" aria-hidden="true">GIANLUIGI</span></h1>
+    <br>
+    <!-- SWAP: role line -->
+    <p class="role-line reveal">FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST</p>
+    <!-- SWAP: tagline -->
+    <p class="tagline reveal">I ship web apps and games. <b>Sometimes both at once.</b></p>
+    <!-- SWAP: CTAs -->
+    <div class="cta-row reveal">
+      <a class="pxbtn" href="#projects"><span>VIEW PROJECTS</span></a>
+      <a class="pxbtn ghostbtn" href="#contact"><span>GET IN TOUCH</span></a>
+    </div>
+    <p class="press-start"><span class="blink">▶</span> PRESS START — or just scroll down <span class="blink">▼</span></p>
+  </div>
+  <!-- hidden pixel heart (easter egg) -->
+  <button class="pxheart" id="pxheart" type="button" aria-label="A hidden pixel heart. Click it.">
+    <svg width="42" height="42" viewBox="0 0 7 7" aria-hidden="true" focusable="false">
+      <g fill="#f5f5fa">
+        <rect x="1" y="0" width="2" height="1"/><rect x="4" y="0" width="2" height="1"/>
+        <rect x="0" y="1" width="7" height="2"/>
+        <rect x="1" y="3" width="5" height="1"/>
+        <rect x="2" y="4" width="3" height="1"/>
+        <rect x="3" y="5" width="1" height="1"/>
+      </g>
+      <rect x="2" y="1" width="1" height="1" fill="#a78bfa"/>
+    </svg>
+    <span class="hp-tip" aria-hidden="true">???</span>
+  </button>
+</section>
+<!-- ===================== ABOUT ===================== -->
+<section class="sec alt slant-top" id="about">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">// PLAYER DATA</span><br>
+      <h2 class="sec-title">ABOUT<span class="bang">!</span></h2>
+    </div>
+    <div class="about-grid">
+      <!-- SWAP: about dialog -->
+      <div class="dialog dither reveal">
+        <span class="who">GIANLUIGI</span>
+        <!-- SWAP: about paragraphs -->
+        <p>Ciao! I'm Gianluigi — an Italian developer with a <b>split heart</b>: the web and games.</p>
+        <p>By day I build fullstack apps with <b>TypeScript</b> and <b>Node</b>. By night I'm in <b>Unity</b> or <b>Godot</b>, making pixels move and shaders misbehave.</p>
+        <p>I believe good software should feel like a <b>game worth playing</b> — so I build both.</p>
+        <p class="choice"><span class="sel">▶</span> Ask me about anything. I like all of it.</p>
+      </div>
+      <!-- SWAP: player card -->
+      <aside class="player-card halftone reveal from-right" aria-label="Player stats card">
+        <h3>PLAYER 1 — G.</h3>
+        <div class="stat">
+          <div class="lbl"><span>CLASS</span><b>FULLSTACK // GAME DEV</b></div>
+        </div>
+        <div class="stat">
+          <div class="lbl"><span>WEB SYNC</span><b>9 / 10</b></div>
+          <div class="hpbar" aria-hidden="true">
+            <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+            <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="lbl"><span>JAM ENERGY</span><b>8 / 10</b></div>
+          <div class="hpbar" aria-hidden="true">
+            <i class="gold on"></i><i class="gold on"></i><i class="gold on"></i><i class="gold on"></i>
+            <i class="gold on"></i><i class="gold on"></i><i class="gold on"></i><i class="gold on"></i>
+            <i></i><i></i>
+          </div>
+        </div>
+        <div class="sticker-row">
+          <span class="sticker">IT</span>
+          <span class="sticker r ghost">UNITY</span>
+          <span class="sticker ghost">GODOT</span>
+          <span class="sticker r">TS</span>
+          <span class="sticker gold">COFFEE</span>
+        </div>
+        <p class="card-note">Current quest: shipping both at once.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+<!-- ===================== TIMELINE ===================== -->
+<section class="sec slant-top flip" id="timeline">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">// LEVEL PATH</span><br>
+      <h2 class="sec-title">TIMELINE<span class="bang">!</span></h2>
+    </div>
+    <div class="tl-path">
+      <!-- SWAP: timeline entry 1 -->
+      <article class="tl-item reveal">
+        <span class="tl-node" aria-hidden="true"></span>
+        <div class="tl-card">
+          <span class="tl-years">2024 — NOW</span>
+          <h3 class="tl-title">Senior Fullstack Developer</h3>
+          <p class="tl-org">Studio Nucleo</p>
+          <p class="tl-desc">SaaS platforms in TypeScript, Node &amp; Postgres. Weekends still belong to game jams.</p>
+        </div>
+      </article>
+      <!-- SWAP: timeline entry 2 -->
+      <article class="tl-item reveal from-right">
+        <span class="tl-node" aria-hidden="true"></span>
+        <div class="tl-card">
+          <span class="tl-years">2022 — 2024</span>
+          <h3 class="tl-title">Game Programmer &amp; Technical Artist</h3>
+          <p class="tl-org">PixelFoundry</p>
+          <p class="tl-desc">Gameplay systems, shaders and tooling in Unity. Shipped two titles, prototyped a dozen more.</p>
+        </div>
+      </article>
+      <!-- SWAP: timeline entry 3 -->
+      <article class="tl-item reveal">
+        <span class="tl-node" aria-hidden="true"></span>
+        <div class="tl-card">
+          <span class="tl-years">2020 — 2022</span>
+          <h3 class="tl-title">Fullstack Developer</h3>
+          <p class="tl-org">WebCraft Agency</p>
+          <p class="tl-desc">Client web apps and APIs — plus the internal game prototype that refused to die.</p>
+        </div>
+      </article>
+      <!-- SWAP: timeline entry 4 -->
+      <article class="tl-item reveal from-right">
+        <span class="tl-node" aria-hidden="true"></span>
+        <div class="tl-card">
+          <span class="tl-years">2016 — 2020</span>
+          <h3 class="tl-title">Indie Beginnings</h3>
+          <p class="tl-org">—</p>
+          <p class="tl-desc">First GameMaker project, first jam, first all-nighter debugging a flickering sprite.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+<!-- ===================== PROJECTS ===================== -->
+<section class="sec alt slant-top" id="projects">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">// WEB &amp; FULLSTACK</span><br>
+      <h2 class="sec-title">PROJECTS<span class="bang">!</span></h2>
+    </div>
+    <div class="proj-grid">
+      <!-- SWAP: project 1 -->
+      <article class="proj-card dither reveal">
+        <p class="proj-num">STAGE 01</p>
+        <h3 class="proj-title">Nimbus Dashboard</h3>
+        <p class="proj-desc">Realtime analytics SaaS with live charts and alerting.</p>
+        <div class="tag-row">
+          <span class="sticker ghost">TypeScript</span>
+          <span class="sticker r ghost">Node.js</span>
+          <span class="sticker ghost">React</span>
+          <span class="sticker r ghost">PostgreSQL</span>
+        </div>
+        <div class="proj-links">
+          <a href="#" aria-label="Nimbus Dashboard on GitHub">GitHub</a>
+          <a href="#" aria-label="Nimbus Dashboard live demo">Live demo</a>
+        </div>
+      </article>
+      <!-- SWAP: project 2 -->
+      <article class="proj-card dither reveal from-right">
+        <p class="proj-num">STAGE 02</p>
+        <h3 class="proj-title">ForgeAPI</h3>
+        <p class="proj-desc">Developer-first API toolkit: CLI, interactive docs, instant playground.</p>
+        <div class="tag-row">
+          <span class="sticker ghost">Go</span>
+          <span class="sticker r ghost">Redis</span>
+          <span class="sticker ghost">Docker</span>
+        </div>
+        <div class="proj-links">
+          <a href="#" aria-label="ForgeAPI on GitHub">GitHub</a>
+        </div>
+      </article>
+      <!-- SWAP: project 3 -->
+      <article class="proj-card dither reveal">
+        <p class="proj-num">STAGE 03</p>
+        <h3 class="proj-title">Trackr</h3>
+        <p class="proj-desc">Offline-first collaborative habit tracker with CRDT sync.</p>
+        <div class="tag-row">
+          <span class="sticker ghost">Vue</span>
+          <span class="sticker r ghost">IndexedDB</span>
+          <span class="sticker ghost">CRDTs</span>
+        </div>
+        <div class="proj-links">
+          <a href="#" aria-label="Trackr on GitHub">GitHub</a>
+          <a href="#" aria-label="Trackr live demo">Live demo</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+<!-- ===================== GAMES ===================== -->
+<section class="sec slant-top flip" id="games">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">// INSERT GAMEPAK</span><br>
+      <h2 class="sec-title">CARTRIDGE SHELF<span class="bang">!</span></h2>
+    </div>
+    <div class="cart-shelf">
+      <!-- SWAP: game 1 — Void Lander -->
+      <article class="cart reveal">
+        <div class="cart-shell">
+          <div class="cart-label">
+            <svg class="cart-thumb" viewBox="0 0 96 64" aria-hidden="true" focusable="false">
+              <rect width="96" height="64" fill="#08080e"/>
+              <g fill="#f5f5fa">
+                <rect x="8" y="8" width="2" height="2"/><rect x="30" y="16" width="2" height="2"/>
+                <rect x="52" y="6" width="2" height="2"/><rect x="88" y="50" width="2" height="2"/>
+                <rect x="14" y="52" width="2" height="2"/>
+              </g>
+              <rect x="70" y="12" width="2" height="2" fill="#fbbf24"/>
+              <g fill="#55556e">
+                <rect x="78" y="18" width="10" height="8"/><rect x="80" y="16" width="6" height="2"/>
+                <rect x="80" y="26" width="6" height="2"/>
+              </g>
+              <rect x="81" y="20" width="3" height="3" fill="#9494ad"/>
+              <rect x="34" y="24" width="6" height="6" fill="#7c3aed"/>
+              <rect x="34" y="40" width="6" height="6" fill="#7c3aed"/>
+              <rect x="30" y="30" width="34" height="10" fill="#7c3aed"/>
+              <rect x="64" y="32" width="10" height="6" fill="#8b5cf6"/>
+              <rect x="58" y="33" width="4" height="3" fill="#fbbf24"/>
+              <rect x="22" y="32" width="8" height="6" fill="#9494ad"/>
+              <rect x="14" y="33" width="8" height="4" fill="#fbbf24"/>
+              <rect x="10" y="34" width="4" height="2" fill="#f5f5fa"/>
+            </svg>
+          </div>
+          <p class="cart-sel">PRESS ▶</p>
+        </div>
+        <div class="cart-body">
+          <h3 class="cart-title">Void Lander</h3>
+          <span class="sticker gold">JAM RELEASE</span>
+          <p class="cart-desc">Co-op space-salvage roguelike. Loot, upgrade, don't die together.</p>
+          <p class="cart-meta">Unity · C# · Game programmer &amp; TA</p>
+          <p class="cart-note">★ Ludum Dare 2025 — 3rd place</p>
+          <div class="cart-links">
+            <a href="#" aria-label="Void Lander on itch.io">itch.io</a>
+            <a href="#" aria-label="Void Lander trailer">Trailer</a>
+          </div>
+        </div>
+      </article>
+      <!-- SWAP: game 2 — Pixel Knights -->
+      <article class="cart reveal from-right">
+        <div class="cart-shell">
+          <div class="cart-label">
+            <svg class="cart-thumb" viewBox="0 0 96 64" aria-hidden="true" focusable="false">
+              <rect width="96" height="64" fill="#08080e"/>
+              <g fill="#55556e">
+                <rect x="10" y="10" width="2" height="2"/><rect x="84" y="14" width="2" height="2"/>
+                <rect x="20" y="30" width="2" height="2"/>
+              </g>
+              <rect x="44" y="6" width="8" height="2" fill="#8b5cf6"/>
+              <rect x="46" y="8" width="4" height="8" fill="#8b5cf6"/>
+              <rect x="40" y="16" width="16" height="14" fill="#e6e6f0"/>
+              <rect x="42" y="22" width="12" height="2" fill="#08080e"/>
+              <rect x="42" y="30" width="12" height="12" fill="#7c3aed"/>
+              <rect x="30" y="28" width="10" height="14" fill="#fbbf24"/>
+              <rect x="34" y="31" width="2" height="8" fill="#08080e"/>
+              <rect x="31" y="35" width="8" height="2" fill="#08080e"/>
+              <rect x="58" y="14" width="3" height="18" fill="#e6e6f0"/>
+              <rect x="55" y="32" width="9" height="3" fill="#fbbf24"/>
+              <rect x="58" y="35" width="3" height="6" fill="#7c3aed"/>
+              <rect x="16" y="48" width="64" height="3" fill="#26263a"/>
+              <g fill="#7c3aed">
+                <rect x="20" y="46" width="2" height="2"/><rect x="40" y="46" width="2" height="2"/>
+                <rect x="66" y="46" width="2" height="2"/>
+              </g>
+            </svg>
+          </div>
+          <p class="cart-sel">PRESS ▶</p>
+        </div>
+        <div class="cart-body">
+          <h3 class="cart-title">Pixel Knights</h3>
+          <span class="sticker r ghost">IN DEVELOPMENT</span>
+          <p class="cart-desc">Local co-op action platformer with shared-screen chaos.</p>
+          <p class="cart-meta">Godot · GDScript · Solo dev (code, art, audio)</p>
+          <div class="cart-links">
+            <a href="#" aria-label="Pixel Knights on itch.io">itch.io</a>
+            <a href="#" aria-label="Pixel Knights trailer">Trailer</a>
+          </div>
+        </div>
+      </article>
+      <!-- SWAP: game 3 — Neon Drift -->
+      <article class="cart reveal">
+        <div class="cart-shell">
+          <div class="cart-label">
+            <svg class="cart-thumb" viewBox="0 0 96 64" aria-hidden="true" focusable="false">
+              <rect width="96" height="64" fill="#0b0812"/>
+              <rect x="44" y="8" width="8" height="4" fill="#fbbf24"/>
+              <rect x="40" y="12" width="16" height="4" fill="#fbbf24"/>
+              <rect x="36" y="16" width="24" height="8" fill="#fbbf24"/>
+              <rect x="36" y="16" width="24" height="3" fill="#f5f5fa"/>
+              <rect x="0" y="36" width="96" height="2" fill="#7c3aed"/>
+              <g fill="#3b2a66">
+                <rect x="0" y="44" width="96" height="2"/>
+                <rect x="0" y="54" width="96" height="2"/>
+                <rect x="12" y="38" width="2" height="26"/>
+                <rect x="32" y="38" width="2" height="26"/>
+                <rect x="62" y="38" width="2" height="26"/>
+                <rect x="82" y="38" width="2" height="26"/>
+              </g>
+              <rect x="44" y="38" width="12" height="4" fill="#f5f5fa"/>
+              <rect x="46" y="39" width="8" height="2" fill="#0b0812"/>
+              <rect x="38" y="42" width="28" height="6" fill="#f5f5fa"/>
+              <rect x="35" y="44" width="3" height="2" fill="#fbbf24"/>
+              <rect x="41" y="48" width="6" height="3" fill="#05050a"/>
+              <rect x="57" y="48" width="6" height="3" fill="#05050a"/>
+              <g fill="#a78bfa">
+                <rect x="8" y="20" width="2" height="2"/><rect x="20" y="10" width="2" height="2"/>
+                <rect x="76" y="24" width="2" height="2"/>
+              </g>
+            </svg>
+          </div>
+          <p class="cart-sel">PRESS ▶</p>
+        </div>
+        <div class="cart-body">
+          <h3 class="cart-title">Neon Drift</h3>
+          <span class="sticker ghost">PROTOTYPE</span>
+          <p class="cart-desc">Synthwave racing prototype chasing the perfect drift feel.</p>
+          <p class="cart-meta">Unreal · C++ / Blueprints · Gameplay + shader VFX</p>
+          <div class="cart-links">
+            <a href="#" aria-label="Neon Drift on itch.io">itch.io</a>
+            <a href="#" aria-label="Neon Drift trailer">Trailer</a>
+          </div>
+        </div>
+      </article>
+      <!-- SWAP: game 4 — Spellforge TD -->
+      <article class="cart reveal from-right">
+        <div class="cart-shell">
+          <div class="cart-label">
+            <svg class="cart-thumb" viewBox="0 0 96 64" aria-hidden="true" focusable="false">
+              <rect width="96" height="64" fill="#08080e"/>
+              <g fill="#fbbf24">
+                <rect x="12" y="12" width="2" height="2"/><rect x="70" y="8" width="2" height="2"/>
+                <rect x="86" y="30" width="2" height="2"/>
+              </g>
+              <g fill="#55556e">
+                <rect x="18" y="26" width="2" height="2"/><rect x="80" y="16" width="2" height="2"/>
+              </g>
+              <rect x="46" y="24" width="14" height="26" fill="#4a4a63"/>
+              <g fill="#4a4a63">
+                <rect x="45" y="20" width="4" height="4"/><rect x="51" y="20" width="4" height="4"/>
+                <rect x="57" y="20" width="4" height="4"/>
+              </g>
+              <rect x="51" y="30" width="4" height="5" fill="#fbbf24"/>
+              <rect x="51" y="44" width="4" height="6" fill="#08080e"/>
+              <rect x="34" y="18" width="5" height="5" fill="#8b5cf6"/>
+              <rect x="35" y="19" width="3" height="3" fill="#f5f5fa"/>
+              <g fill="#7c3aed">
+                <rect x="40" y="20" width="2" height="2"/><rect x="43" y="22" width="2" height="2"/>
+              </g>
+              <g fill="#a78bfa">
+                <rect x="16" y="52" width="3" height="3"/><rect x="26" y="52" width="3" height="3"/>
+                <rect x="36" y="52" width="3" height="3"/>
+              </g>
+              <rect x="0" y="56" width="96" height="4" fill="#26263a"/>
+            </svg>
+          </div>
+          <p class="cart-sel">PRESS ▶</p>
+        </div>
+        <div class="cart-body">
+          <h3 class="cart-title">Spellforge TD</h3>
+          <span class="sticker gold">WIP JAM PROTOTYPE</span>
+          <p class="cart-desc">Tower defense where you craft spells from node-based combos.</p>
+          <p class="cart-meta">Unity · C# · Technical artist</p>
+          <div class="cart-links">
+            <a href="#" aria-label="Spellforge TD on itch.io">itch.io</a>
+            <a href="#" aria-label="Spellforge TD trailer">Trailer</a>
+            <a href="#" aria-label="Spellforge TD devlog">Devlog</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+<!-- ===================== CONTACT ===================== -->
+<section class="contact-band" id="contact">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">// NEW GAME +</span><br>
+      <h2 class="sec-title">LET'S BUILD SOMETHING<span class="bang">!</span></h2>
+    </div>
+    <!-- SWAP: contact sub -->
+    <p class="contact-sub reveal">Got a project, a jam team, or just want to argue about pixel art? My inbox is open.</p>
+    <div class="contact-grid">
+      <!-- SWAP: contact form (non-functional) -->
+      <form class="contact-form reveal" id="contact-form" novalidate>
+        <div class="field">
+          <label for="f-name">NAME</label>
+          <input type="text" id="f-name" name="name" placeholder="Ada Lovelace" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="f-email">EMAIL</label>
+          <input type="email" id="f-email" name="email" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="f-message">MESSAGE</label>
+          <textarea id="f-message" name="message" placeholder="Let's make something worth playing..." required></textarea>
+        </div>
+        <button class="pxbtn" type="submit"><span>INSERT COIN → SEND</span></button>
+      </form>
+      <div class="contact-side reveal from-right">
+        <p class="big-note">Co-op sessions welcome.<br><span class="hl">No lobby required.</span></p>
+        <p>Response time: faster than a loading screen.</p>
+        <p>Best topics: games, shaders, TypeScript, jam horror stories.</p>
+        <span class="sticker white">READY — PRESS START</span>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <!-- SWAP: footer line -->
+    <p class="foot-line">© 2026 <span class="g">Gianluigi</span> — built with pixels &amp; coffee</p>
+    <!-- hidden pixel cat (easter egg) -->
+    <button class="pxcat" id="pxcat" type="button" aria-label="A hidden pixel cat. Click it.">
+      <svg width="48" height="42" viewBox="0 0 16 14" aria-hidden="true" focusable="false">
+        <g fill="#a78bfa">
+          <rect x="3" y="0" width="1" height="1"/><rect x="9" y="0" width="1" height="1"/>
+          <rect x="3" y="1" width="2" height="1"/><rect x="8" y="1" width="2" height="1"/>
+          <rect x="3" y="2" width="7" height="4"/>
+          <rect x="2" y="6" width="9" height="6"/>
+          <rect x="11" y="5" width="2" height="2"/><rect x="13" y="3" width="2" height="4"/>
+          <rect x="2" y="12" width="2" height="1"/><rect x="5" y="12" width="2" height="1"/>
+          <rect x="8" y="12" width="2" height="1"/>
+        </g>
+        <rect x="5" y="3" width="1" height="1" fill="#05050a"/>
+        <rect x="8" y="3" width="1" height="1" fill="#05050a"/>
+        <rect x="6" y="5" width="1" height="1" fill="#fbbf24"/>
+      </svg>
+      <span class="meow" id="meow" aria-hidden="true">meow!</span>
+    </button>
+  </div>
+</footer>
+<!-- ===================== KONAMI PAYOFF: ALL-OUT ATTACK ===================== -->
+<div class="aoa" id="aoa" role="dialog" aria-modal="true" aria-labelledby="aoa-title" hidden>
+  <svg class="aoa-burst" viewBox="0 0 200 200" aria-hidden="true" focusable="false"
+       fill="#f5f5fa"><use href="#pxburst"/></svg>
+  <div class="aoa-in">
+    <p class="aoa-kicker">★ SECRET STYLE POINTS ENGAGED ★</p>
+    <h2 class="aoa-title" id="aoa-title">ALL-OUT<br><span class="slantword">ATTACK!!</span></h2>
+    <p class="aoa-tally">STYLE POINTS&nbsp; <b id="aoa-points">0</b></p>
+    <p class="aoa-rank">RANK: <span class="r">VIOLET ★★★★★</span> — fullstack fury, game-dev grace</p>
+    <button class="pxbtn" id="aoa-close" type="button"><span>STOP ATTACK</span></button>
+  </div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ---------- scroll-reveal (kinetic slam-ins) ---------- */
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ---------- toast helper ---------- */
+const toast = document.getElementById('toast');
+let toastTimer = null;
+function showToast(html, ms = 2200) {
+  toast.innerHTML = html;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
+}
+
+/* ---------- easter egg 1: konami → ALL-OUT ATTACK ---------- */
+const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let konamiIdx = 0;
+const aoa = document.getElementById('aoa');
+const aoaPoints = document.getElementById('aoa-points');
+let tallyRaf = null;
+
+function runTally() {
+  const target = 999999;
+  const dur = 1400;
+  const t0 = performance.now();
+  cancelAnimationFrame(tallyRaf);
+  const step = (t) => {
+    const p = Math.min((t - t0) / dur, 1);
+    // stepped, chunky counting — no smooth easing
+    const stepped = Math.floor(p * 12) / 12;
+    aoaPoints.textContent = Math.floor(stepped * target).toLocaleString('en-US');
+    if (p < 1) tallyRaf = requestAnimationFrame(step);
+  };
+  tallyRaf = requestAnimationFrame(step);
+}
+function openAoa() {
+  aoa.hidden = false;
+  aoa.classList.add('open');
+  showToast('<span class="gold">★</span> CHEAT ACTIVATED <span class="gold">★</span>');
+  runTally();
+  document.getElementById('aoa-close').focus();
+}
+function closeAoa() {
+  aoa.classList.remove('open');
+  aoa.hidden = true;
+  cancelAnimationFrame(tallyRaf);
+}
+document.addEventListener('keydown', (e) => {
+  if (aoa.classList.contains('open') && e.key === 'Escape') { closeAoa(); return; }
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === KONAMI[konamiIdx]) {
+    konamiIdx++;
+    if (konamiIdx === KONAMI.length) { konamiIdx = 0; openAoa(); }
+  } else {
+    konamiIdx = (k === KONAMI[0]) ? 1 : 0;
+  }
+});
+aoa.addEventListener('click', (e) => { if (!e.target.closest('.pxbtn')) closeAoa(); });
+document.getElementById('aoa-close').addEventListener('click', closeAoa);
+
+/* ---------- easter egg 2: logo / H1 hover glitch (CSS-driven),
+   plus a little JS nudge so re-hovers retrigger ---------- */
+document.querySelectorAll('.logo, .hero h1').forEach(el => {
+  el.addEventListener('animationend', () => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+});
+
+/* ---------- easter egg 3: hidden pixel cat ---------- */
+const cat = document.getElementById('pxcat');
+const meow = document.getElementById('meow');
+let meows = 0, meowTimer = null;
+cat.addEventListener('click', () => {
+  meows++;
+  meow.textContent = meows === 1 ? 'meow!' : 'meow ×' + meows + '!';
+  meow.classList.add('show');
+  clearTimeout(meowTimer);
+  meowTimer = setTimeout(() => meow.classList.remove('show'), 1600);
+});
+
+/* ---------- easter egg 4: hidden pixel heart → HP +1 ---------- */
+document.getElementById('pxheart').addEventListener('click', () => {
+  showToast('HP <span class="gold">+1</span> — you found the heart!');
+});
+
+/* ---------- non-functional contact form ---------- */
+document.getElementById('contact-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  showToast('MESSAGE QUEUED — demo only. No coins were spent.');
+});
+</script>
+</body>
+</html>

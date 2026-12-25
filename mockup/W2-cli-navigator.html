@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>PORTFOLIO — bash — gianluigi@portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a0f; --bg2:#12121a; --surface:#1a1a26;
+  --violet:#8b5cf6; --violet-light:#a78bfa; --violet-deep:#7c3aed;
+  --text:#e6e6f0; --muted:#9494ad; --gold:#fbbf24; --green:#4ade80;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'VT323',monospace; font-size:19px; line-height:1.35;
+  height:100dvh; display:flex; flex-direction:column; overflow:hidden;
+  text-shadow:0 0 8px rgba(139,92,246,.25);
+}
+/* subtle CRT scanlines + soft glow, decorative */
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:40;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px);
+}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.topbar{
+  display:flex; align-items:center; gap:14px; padding:6px 14px;
+  background:var(--bg2); border-bottom:1px solid var(--violet-deep); flex:0 0 auto; z-index:5;
+}
+.logo{color:var(--violet-light); cursor:pointer; font-size:22px; line-height:1}
+.logo:hover{animation:glitch .35s steps(2) 2}
+.dots{display:flex; gap:6px}
+.dots i{width:9px; height:9px; border-radius:50%; display:block; background:var(--violet-deep)}
+.dots i:first-child{background:var(--violet)}
+.dots i:nth-child(2){background:var(--violet-light)}
+.tabtitle{color:var(--violet-light); letter-spacing:1px}
+.tb-status{margin-left:auto; color:var(--muted); font-size:16px}
+#screen{
+  flex:1; overflow-y:auto; padding:14px 18px 10px; position:relative;
+  scrollbar-width:thin; scrollbar-color:var(--violet-deep) transparent;
+}
+#screen::-webkit-scrollbar{width:8px}
+#screen::-webkit-scrollbar-thumb{background:var(--violet-deep); border-radius:4px}
+#screen::-webkit-scrollbar-track{background:transparent}
+.line{white-space:pre-wrap; word-break:break-word; margin:0 0 2px; min-height:1.2em}
+.l-violet{color:var(--violet-light)} .l-muted{color:var(--muted)}
+.l-green{color:var(--green)} .l-gold{color:var(--gold)}
+.p{color:var(--violet)}
+.hash{color:var(--violet-light)}
+.cmdlink{color:var(--violet-light); text-decoration:underline dotted; cursor:pointer}
+.cmdlink:hover,.cmdlink:focus-visible{color:var(--gold); outline:none}
+.link{color:var(--violet-light); text-decoration:underline dotted; cursor:pointer}
+.link:hover{color:var(--gold)}
+.cname{display:inline-block; min-width:118px; color:var(--violet-light); cursor:pointer}
+.cname:hover{color:var(--gold)}
+.tag{display:inline-block; border:1px solid var(--violet-deep); color:var(--violet-light);
+  padding:0 8px; margin:2px 4px 2px 0; background:var(--bg2)}
+.status{color:var(--green)} .status.wip{color:var(--gold)} .status.dev{color:var(--violet-light)}
+.bannerwrap{position:relative; display:inline-block; margin:8px 0 4px; max-width:100%}
+.pxart{display:block}
+.banner{filter:drop-shadow(0 0 10px rgba(139,92,246,.45))}
+.bannerwrap:hover .banner{animation:glitch .35s steps(2) 2}
+@keyframes glitch{
+  0%{clip-path:inset(0 0 0 0); transform:translateX(0)}
+  20%{clip-path:inset(10% 0 60% 0); transform:translateX(-3px)}
+  40%{clip-path:inset(55% 0 15% 0); transform:translateX(3px)}
+  60%{clip-path:inset(80% 0 5% 0); transform:translateX(-2px)}
+  80%{clip-path:inset(30% 0 45% 0); transform:translateX(2px)}
+  100%{clip-path:inset(0 0 0 0); transform:translateX(0)}
+}
+.gcard{display:flex; gap:14px; align-items:flex-start; margin:8px 0; padding:10px 12px;
+  border:1px solid var(--violet-deep); background:var(--bg2); max-width:660px}
+.gcard .pxart{flex:0 0 auto}
+.skillgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; max-width:720px; margin:6px 0}
+.skillgrid span{border:1px solid var(--violet-deep); background:var(--bg2); padding:2px 8px; color:var(--violet-light)}
+.heart{position:absolute; right:-22px; top:8px; background:none; border:0; padding:2px; cursor:pointer; opacity:.35}
+.heart:hover,.heart:focus-visible{opacity:1; outline:none}
+#cat{
+  position:fixed; right:16px; bottom:96px; z-index:30; background:none; border:0;
+  font-family:inherit; font-size:17px; color:var(--violet-deep); cursor:pointer;
+  opacity:.4; transition:opacity .2s, color .2s;
+}
+#cat:hover,#cat:focus-visible{opacity:1; color:var(--violet-light); outline:none}
+.suggest{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 14px;
+  background:var(--bg2); border-top:1px solid var(--violet-deep); flex:0 0 auto; z-index:5;
+}
+.chip{
+  font-family:inherit; font-size:17px; background:var(--surface); color:var(--violet-light);
+  border:1px solid var(--violet-deep); padding:4px 12px; cursor:pointer; min-height:32px;
+}
+.chip:hover,.chip:focus-visible{background:var(--violet-deep); color:#fff; outline:none}
+.hint{color:var(--muted); font-size:15px; margin-left:auto}
+.inputline{
+  display:flex; align-items:center; gap:10px; padding:8px 14px;
+  background:var(--bg2); border-top:1px solid var(--violet-deep); flex:0 0 auto; z-index:5;
+}
+.inputline:focus-within{box-shadow:inset 0 -2px 0 var(--violet)}
+.prompt{color:var(--violet-light); white-space:nowrap}
+.inputwrap{flex:1; position:relative; display:flex; align-items:center; min-height:26px}
+.mirror{pointer-events:none; color:var(--text); white-space:pre; overflow:hidden}
+.cursor{
+  display:inline-block; width:.55em; height:1.05em; background:var(--violet-light);
+  vertical-align:-0.15em; margin-left:2px; animation:blink 1.1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+#cmd{
+  position:absolute; inset:0; width:100%; background:transparent; border:0; outline:0;
+  color:transparent; caret-color:transparent; font:inherit; padding:0;
+}
+#konami{
+  position:fixed; inset:0; z-index:50; background:rgba(10,10,15,.96);
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+#konami[hidden]{display:none}
+.kpanel{
+  border:2px solid var(--violet); background:var(--bg2); padding:24px 28px;
+  max-width:560px; width:100%; box-shadow:0 0 40px rgba(139,92,246,.35); text-align:left;
+}
+.kpanel h2{margin:0 0 2px; color:var(--green); font-size:30px; letter-spacing:2px; font-weight:normal}
+.kpanel .sub{color:var(--gold); margin-bottom:14px; letter-spacing:3px}
+.kstat{color:var(--violet-light); margin-bottom:8px}
+.krow{color:var(--text); margin:2px 0}
+.krow b{color:var(--violet-light); font-weight:normal}
+.kbtn{margin-top:18px}
+#toast{
+  position:fixed; left:50%; bottom:110px; transform:translateX(-50%) translateY(10px);
+  background:var(--surface); border:1px solid var(--violet); color:var(--violet-light);
+  padding:6px 18px; opacity:0; pointer-events:none; z-index:60;
+  transition:opacity .2s, transform .2s;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+@media (max-width:768px){
+  body{font-size:17px}
+  .tb-status{display:none}
+  .hint{display:none}
+  .suggest{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
+  .suggest::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto}
+  .cname{min-width:92px}
+  .gcard{gap:10px; padding:8px}
+  #cat{right:8px; bottom:110px}
+  .heart{right:-8px}
+  #screen{padding:10px 12px 8px}
+}
+@media (prefers-reduced-motion: reduce){
+  .cursor{animation:none}
+  .bannerwrap:hover .banner,.logo:hover{animation:none}
+  #toast{transition:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="logo" data-cmd="whoami" title="G.">G.</span>
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="tabtitle">PORTFOLIO — bash</span>
+  <span class="tb-status">gianluigi@portfolio · vt323 · 80×24</span>
+</header>
+
+<main id="screen" aria-label="terminal screen">
+  <div id="output" role="log" aria-live="polite" aria-label="terminal output"></div>
+</main>
+
+<button id="cat" data-cmd="__meow" aria-label="a hidden pixel cat" title="psst…">≽^•⩊•^≼</button>
+
+<nav class="suggest" aria-label="command suggestions">
+  <button class="chip" data-cmd="help">help</button>
+  <button class="chip" data-cmd="whoami">whoami</button>
+  <button class="chip" data-cmd="projects">projects</button>
+  <button class="chip" data-cmd="games">games</button>
+  <button class="chip" data-cmd="contact">contact</button>
+  <button class="chip" data-cmd="clear">clear</button>
+  <span class="hint">TAB to complete · ↑ for history</span>
+</nav>
+
+<div class="inputline" id="inputline">
+  <span class="prompt" id="prompt">gianluigi@portfolio:~$</span>
+  <div class="inputwrap">
+    <span class="mirror" aria-hidden="true"><span id="mirrorText"></span><span class="cursor"></span></span>
+    <label class="sr-only" for="cmd">Terminal command input</label>
+    <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"/>
+  </div>
+</div>
+
+<div id="konami" hidden role="dialog" aria-modal="true" aria-label="secret ending">
+  <div class="kpanel">
+    <h2>ROOT ACCESS GRANTED</h2>
+    <div class="sub">— TRUE ENDING —</div>
+    <div class="kstat">$ systeminfo --secret</div>
+    <div id="kstats"></div>
+    <button class="chip kbtn" id="kclose">[ ESC ] return to shell</button>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============ CONTENT DATA ============ */
+/* SWAP: all copy below is verbatim from mockup/CONTENT-SPEC.md — replace here to update the mockup. */
+const D = {
+  name: "Gianluigi",
+  role: "Fullstack Developer · Game Programmer · Technical Artist",
+  roleCaps: "FULLSTACK DEVELOPER · GAME PROGRAMMER · TECHNICAL ARTIST",
+  tagline: "I ship web apps and games. Sometimes both at once.",
+  about: [
+    "Ciao! I'm Gianluigi — an Italian developer with a split heart: the web and games.",
+    "By day I build fullstack apps with TypeScript and Node. By night I'm in Unity or Godot, making pixels move and shaders misbehave.",
+    "I believe good software should feel like a game worth playing — so I build both."
+  ],
+  timeline: [
+    { y:"2024 — NOW",    t:"Senior Fullstack Developer",            o:"Studio Nucleo",   d:"SaaS platforms in TypeScript, Node & Postgres. Weekends still belong to game jams.", h:"7f3a91c" },
+    { y:"2022 — 2024",   t:"Game Programmer & Technical Artist",    o:"PixelFoundry",    d:"Gameplay systems, shaders and tooling in Unity. Shipped two titles, prototyped a dozen more.", h:"b2e6d04" },
+    { y:"2020 — 2022",   t:"Fullstack Developer",                   o:"WebCraft Agency", d:"Client web apps and APIs — plus the internal game prototype that refused to die.", h:"c914aa7" },
+    { y:"2016 — 2020",   t:"Indie Beginnings",                      o:"—",               d:"First GameMaker project, first jam, first all-nighter debugging a flickering sprite.", h:"e5d8b32" }
+  ],
+  projects: [
+    { id:"nimbus",   n:"Nimbus Dashboard", d:"Realtime analytics SaaS with live charts and alerting.", stack:["TypeScript","Node.js","React","PostgreSQL"], links:{ github:"GitHub", demo:"Live demo" } },
+    { id:"forgeapi", n:"ForgeAPI",         d:"Developer-first API toolkit: CLI, interactive docs, instant playground.", stack:["Go","Redis","Docker"], links:{ github:"GitHub" } },
+    { id:"trackr",   n:"Trackr",           d:"Offline-first collaborative habit tracker with CRDT sync.", stack:["Vue","IndexedDB","CRDTs"], links:{ github:"GitHub", demo:"Live demo" } }
+  ],
+  games: [
+    { id:"voidlander",  n:"Void Lander",   d:"Co-op space-salvage roguelike. Loot, upgrade, don't die together.", meta:"Unity · C# · Game programmer & TA", status:"JAM RELEASE", st:"ok", note:"Ludum Dare 2025, 3rd place", links:{ itch:"itch.io", trailer:"Trailer" }, art:"ship" },
+    { id:"pixknights",  n:"Pixel Knights", d:"Local co-op action platformer with shared-screen chaos.", meta:"Godot · GDScript · Solo dev (code, art, audio)", status:"IN DEVELOPMENT", st:"dev", links:{ itch:"itch.io", trailer:"Trailer" }, art:"knight" },
+    { id:"neondrift",   n:"Neon Drift",    d:"Synthwave racing prototype chasing the perfect drift feel.", meta:"Unreal · C++ / Blueprints · Gameplay + shader VFX", status:"PROTOTYPE", st:"dev", links:{ itch:"itch.io", trailer:"Trailer" }, art:"car" },
+    { id:"spellforge",  n:"Spellforge TD", d:"Tower defense where you craft spells from node-based combos.", meta:"Unity · C# · Technical artist", status:"WIP JAM PROTOTYPE", st:"wip", links:{ itch:"itch.io", trailer:"Trailer", devlog:"Devlog" }, art:"tower" }
+  ],
+  contactSub: "Got a project, a jam team, or just want to argue about pixel art? My inbox is open.",
+  skills: ["TypeScript","Node.js","Go","Vue","React","PostgreSQL","Redis","Docker","IndexedDB","CRDTs","Unity","Godot","Unreal","C#","C++","GDScript","shaders"],
+  footer: "© 2026 Gianluigi — built with pixels & coffee"
+};
+/* ============ PIXEL ART ENGINE ============ */
+const PAL = { "#":"#a78bfa", a:"#a78bfa", b:"#8b5cf6", c:"#7c3aed", g:"#4ade80", y:"#fbbf24", d:"#2a2a3a", w:"#e6e6f0", h:"#7c3aed" };
+function pixelSVG(rows, cssWidth, cls){
+  const h = rows.length, w = Math.max(...rows.map(r => r.length));
+  let rects = "";
+  rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const col = PAL[ch];
+      if (col) rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + col + '"/>';
+    });
+  });
+  return '<svg class="pxart ' + (cls || "") + '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" aria-hidden="true" style="width:' + cssWidth + '">' + rects + '</svg>';
+}
+
+/* hand-built 5x5 block font for the banner (only the letters we need) */
+const FONT = {
+  G: [".###.", "#....", "#..##", "#...#", ".###."],
+  I: ["#####", "..#..", "..#..", "..#..", "#####"],
+  A: [".###.", "#...#", "#####", "#...#", "#...#"],
+  N: ["#...#", "##..#", "#.#.#", "#..##", "#...#"],
+  L: ["#....", "#....", "#....", "#....", "#####"],
+  U: ["#...#", "#...#", "#...#", "#...#", ".###."]
+};
+function bannerSVG(word){
+  const letters = [...word.toUpperCase()].map(ch => FONT[ch]).filter(Boolean);
+  const rows = [0,1,2,3,4].map(r => letters.map(l => l[r]).join(".."));
+  return pixelSVG(rows, "min(86vw, 540px)", "banner");
+}
+/* tiny pixel heart easter egg (violet family, hidden in the banner) */
+const HEART_ROWS = [".aa.aa.", "aaaaaaa", "aaaaaaa", ".aaaaa.", "..aaa..", "...a..."];
+
+/* game thumbnails — hand-placed, rect-by-rect, 16x12 */
+const ART = {
+  ship: [
+    "................",
+    "......aaaa......",
+    ".....abbbba.....",
+    "....abbccbba....",
+    "...ab......ba...",
+    "...b..g..g..b...",
+    "..g...abba...g..",
+    ".....ccccc......",
+    "...ccccccccc....",
+    "..cccccyyccc....",
+    "...ccccccc......",
+    "................"
+  ],
+  knight: [
+    ".......y........",
+    ".....aaaa...b...",
+    "....abbbba..b...",
+    "....abddba..b...",
+    "....abbbba..b...",
+    ".....aaaa...b...",
+    "...bbbbbbbb.b...",
+    "...bb....bb.yyy.",
+    "...bb....bb..b..",
+    "....bb..bb......",
+    "....bb..bb......",
+    "...bbb..bbb....."
+  ],
+  car: [
+    "................",
+    "......yyyy......",
+    ".....yyyyyy.....",
+    ".....y.yy.y.....",
+    "......yyyy......",
+    "hhhhhhhhhhhhhhhh",
+    "................",
+    ".....aaaaaa.....",
+    "...aaaaaaaaaaa..",
+    ".gg...aaaa...gg.",
+    ".gg...aaaa...gg.",
+    "................"
+  ],
+  tower: [
+    ".......y........",
+    "......yyy.......",
+    ".....aaaaa......",
+    ".....ababa......",
+    ".....aaaaa......",
+    ".....ababa......",
+    ".....aaaaa......",
+    ".....ababa......",
+    ".....aaaaa......",
+    "....aaaaaaa.....",
+    "....aacccaa.....",
+    "................"
+  ]
+};
+/* ============ CORE: output, typing, queue ============ */
+const $ = s => document.querySelector(s);
+const out = $("#output"), input = $("#cmd"), mirror = $("#mirrorText"), promptEl = $("#prompt");
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SHELL_PROMPT = "gianluigi@portfolio:~$";
+const state = { history: [], hIdx: 0, lastList: null, wizard: null, meows: 0, hp: 0, skip: false };
+let chain = Promise.resolve(), busy = false;
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function scrollDown(){ out.scrollTop = out.scrollHeight; }
+function line(html, cls){
+  const d = document.createElement("div");
+  d.className = "line" + (cls ? " " + cls : "");
+  d.innerHTML = html;
+  out.appendChild(d); scrollDown();
+  return d;
+}
+function text(t, cls){ return line(esc(t), cls); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+async function typeLine(t, cls, speed){
+  const d = line("", cls);
+  if (REDUCED || state.skip){ d.textContent = t; scrollDown(); return; }
+  for (const ch of t){
+    if (state.skip){ d.textContent = t; break; }
+    d.textContent += ch; scrollDown();
+    await sleep(speed || 6);
+  }
+}
+function enqueue(fn){
+  busy = true;
+  chain = chain.then(async () => {
+    state.skip = false;
+    await fn();
+    busy = false;
+    scrollDown();
+    input.focus({ preventScroll: true });
+  }).catch(err => { busy = false; console.error(err); });
+  return chain;
+}
+
+/* keyboard activation for clickable spans inside the output */
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const el = e.target.closest("[data-cmd], [data-wstep]");
+  if (!el || el.tagName === "BUTTON" || el.tagName === "INPUT") return;
+  e.preventDefault();
+  el.click();
+});
+
+/* toast */
+let toastTimer = null;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+/* global click delegation: data-cmd elements, skip-typing on output click */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-cmd]");
+  if (el){
+    e.preventDefault();
+    const cmd = el.dataset.cmd;
+    if (cmd === "__meow"){ meow(); return; }
+    if (cmd === "__hp"){ heartClick(); return; }
+    if (state.wizard) cancelWizard();
+    run(cmd);
+    return;
+  }
+  const ws = e.target.closest("[data-wstep]");
+  if (ws && state.wizard){
+    e.preventDefault();
+    state.wizard.step = Number(ws.dataset.wstep);
+    wizardStep();
+    return;
+  }
+  if (e.target.closest("a.link")) e.preventDefault(); /* SWAP: give real hrefs later */
+  if (out.contains(e.target)){ state.skip = true; input.focus({ preventScroll: true }); }
+});
+/* ============ COMMANDS (part A): runner, parser, help/whoami/about/timeline ============ */
+function run(cmdStr){
+  const s = String(cmdStr).trim();
+  if (!s) return;
+  state.history.push(s);
+  state.hIdx = state.history.length;
+  enqueue(async () => {
+    line('<span class="p">' + esc(promptEl.textContent) + "</span> " + esc(s));
+    await execute(s);
+  });
+}
+
+const ALIASES = {
+  "cat about.txt": "about", "cat about": "about", "type about": "about",
+  "ls career": "timeline", "ls career/": "timeline", "git log --oneline": "timeline", "git log": "timeline",
+  "ls projects": "projects", "ls games": "games", "ls -la": "projects",
+  "./contact.sh": "contact", "contact.sh": "contact",
+  "stack": "skills", "?": "help"
+};
+
+const CMDS = {
+  help:     { d: "list all commands",              f: cmdHelp },
+  whoami:   { d: "who is this terminal talking to?", f: cmdWhoami },
+  about:    { d: "read about.txt",                f: cmdAbout },
+  timeline: { d: "career history, git-log style", f: cmdTimeline },
+  projects: { d: "list web projects",             f: cmdProjects },
+  games:    { d: "list games (cartridge shelf)",  f: cmdGames },
+  open:     { d: "open a project or game: open nimbus", f: cmdOpen },
+  contact:  { d: "launch the contact wizard",     f: cmdContact },
+  skills:   { d: "show the tech stack",           f: cmdSkills },
+  clear:    { d: "clear the screen",              f: cmdClear },
+  exit:     { d: "exit... if you can",            f: cmdExit },
+  meow:     { d: "???",                           f: cmdMeow },
+  hello:    { d: "???",                           f: cmdHello }
+};
+
+async function execute(raw){
+  const low = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!low) return;
+  if (ALIASES[low]) return execute(ALIASES[low]);
+  if (low.startsWith("sudo")){
+    return text("gianluigi is not in the sudoers file. This incident will be reported. (to /dev/null)", "l-gold");
+  }
+  if (low.includes("rm -rf")){
+    return text("rm: refusing to delete the root filesystem — nice try. The coffee reserves are protected too.", "l-gold");
+  }
+  const [name, ...rest] = low.split(" ");
+  const cmd = CMDS[name];
+  if (cmd) return cmd.f(rest.join(" "));
+  text(name + ": command not found — type 'help' for the map of the land.", "l-muted");
+}
+
+async function cmdHelp(){
+  text("COMMANDS", "l-violet");
+  for (const [name, c] of Object.entries(CMDS)){
+    line('<span class="cname" data-cmd="' + name + '" tabindex="0" role="button">' + name + "</span>" +
+         '<span class="l-muted">— ' + esc(c.d) + "</span>");
+  }
+  text("", "");
+  text("aliases: ls projects · ls games · ls career · git log --oneline · cat about.txt · ./contact.sh", "l-muted");
+  text("TAB completes, ↑ recalls history. Click anything violet — it wants to be clicked.", "l-muted");
+}
+
+function bannerHTML(){
+  return '<div class="bannerwrap">' + bannerSVG("GIANLUIGI") +
+    '<button class="heart" data-cmd="__hp" aria-label="a hidden heart" title="?">' +
+    pixelSVG(HEART_ROWS, "14px") + "</button></div>";
+}
+
+async function cmdWhoami(){
+  line(bannerHTML());
+  text(D.roleCaps, "l-violet");
+  await typeLine(D.tagline, "", 10);
+  text("", "");
+  line('[ <span class="cmdlink" data-cmd="projects">VIEW PROJECTS</span> ]&nbsp;&nbsp;&nbsp;[ <span class="cmdlink" data-cmd="contact">GET IN TOUCH</span> ]');
+  text("try: whoami → about → timeline → projects → games", "l-muted");
+}
+
+async function cmdAbout(){
+  text("--- about.txt ---", "l-muted");
+  for (const p of D.about){
+    await typeLine(p, "", 4);
+    text("", "");
+  }
+}
+
+async function cmdTimeline(){
+  text("$ git log --oneline --career", "l-muted");
+  for (const e of D.timeline){
+    line('<span class="l-violet">* <span class="hash">' + e.h + "</span></span>" +
+         ' <span class="l-muted">(' + esc(e.y) + ")</span> <b>" + esc(e.t) + "</b> <span class=\"l-muted\">@ " + esc(e.o) + "</span>");
+    text("    " + e.d, "l-muted");
+  }
+}
+/* ============ COMMANDS (part B): projects/games/open/skills/clear/exit ============ */
+/* SWAP: replace "#" hrefs with real GitHub / itch.io / demo URLs when content is final. */
+function linkRow(links){
+  const parts = Object.values(links).map(l => '<a class="link" href="#">[ ' + esc(l) + " ]</a>");
+  return parts.join("&nbsp; ");
+}
+
+async function cmdProjects(){
+  state.lastList = "projects";
+  text("PROJECTS — /projects (" + D.projects.length + " entries)", "l-violet");
+  D.projects.forEach((p, i) => {
+    line('<span class="l-muted">[' + (i + 1) + "]</span> " +
+         '<span class="cmdlink" data-cmd="open ' + p.id + '" tabindex="0" role="button">' + esc(p.n) + "</span>" +
+         ' <span class="l-muted">— ' + esc(p.d) + "</span>");
+    text("    " + p.stack.join(" · ") + "   → open " + (i + 1) + " or open " + p.id, "l-muted");
+  });
+}
+
+async function cmdGames(){
+  state.lastList = "games";
+  text("CARTRIDGE SHELF — /games (" + D.games.length + " cartridges)", "l-violet");
+  D.games.forEach((g, i) => {
+    const stCls = g.st === "ok" ? "status" : "status " + g.st;
+    line('<div class="gcard">' + pixelSVG(ART[g.art], "88px") +
+      "<div>" +
+      '<span class="cmdlink" data-cmd="open ' + g.id + '" tabindex="0" role="button">' + esc(g.n) + "</span>" +
+      ' <span class="' + stCls + '">[' + esc(g.status) + "]</span><br>" +
+      '<span class="l-muted">' + esc(g.d) + "</span><br>" +
+      '<span class="l-muted">' + esc(g.meta) + "</span>" +
+      (g.note ? '<br><span class="l-gold">★ ' + esc(g.note) + "</span>" : "") +
+      "</div></div>");
+    text("    → open " + (i + 1) + " or open " + g.id, "l-muted");
+  });
+}
+
+function findItem(arg){
+  if (/^\d+$/.test(arg)){
+    const n = Number(arg) - 1;
+    if (state.lastList === "games" && D.games[n]) return { kind: "game", item: D.games[n] };
+    if (state.lastList === "projects" && D.projects[n]) return { kind: "project", item: D.projects[n] };
+    /* no context: try projects first, then games by number */
+    if (D.projects[n]) return { kind: "project", item: D.projects[n] };
+    if (D.games[n]) return { kind: "game", item: D.games[n] };
+    return null;
+  }
+  const p = D.projects.find(x => x.id === arg || x.id.startsWith(arg));
+  if (p) return { kind: "project", item: p };
+  const g = D.games.find(x => x.id === arg || x.id.startsWith(arg));
+  if (g) return { kind: "game", item: g };
+  return null;
+}
+
+async function cmdOpen(arg){
+  const a = arg.trim();
+  if (!a) return text("usage: open <number|name> — e.g. open 1, open nimbus, open voidlander", "l-muted");
+  const found = findItem(a);
+  if (!found) return text("open: nothing named '" + a + "' in this universe. Try 'projects' or 'games'.", "l-muted");
+  if (found.kind === "project"){
+    const p = found.item;
+    text("── PROJECT ──────────────────", "l-muted");
+    text(p.n, "l-violet");
+    text(p.d);
+    text(p.stack.map(s => '<span class="tag">' + esc(s) + "</span>").join(""), "");
+    line(linkRow(p.links));
+    text("", "");
+    text("next: open forgeapi · open trackr · or 'projects' to go back", "l-muted");
+  } else {
+    const g = found.item;
+    const stCls = g.st === "ok" ? "status" : "status " + g.st;
+    text("── CARTRIDGE ────────────────", "l-muted");
+    line('<div class="gcard">' + pixelSVG(ART[g.art], "112px") +
+      "<div>" + '<span class="l-violet">' + esc(g.n) + "</span><br>" +
+      '<span class="' + stCls + '">[' + esc(g.status) + "]</span><br>" +
+      '<span class="l-muted">' + esc(g.meta) + "</span></div></div>");
+    text(g.d);
+    if (g.note) text("★ " + g.note, "l-gold");
+    line(linkRow(g.links));
+    text("", "");
+    text("next: open pixknights · open neondrift · or 'games' to go back", "l-muted");
+  }
+}
+async function cmdSkills(){
+  text("STACK — grouped, gzipped, ready to deploy", "l-violet");
+  line('<div class="skillgrid">' + D.skills.map(s => "<span>" + esc(s) + "</span>").join("") + "</div>");
+  text("(collected from project tags and late-night engine rabbit holes)", "l-muted");
+}
+
+async function cmdClear(){
+  out.innerHTML = "";
+  text("screen cleared. 'help' still works — I checked.", "l-muted");
+}
+
+async function cmdExit(){
+  await typeLine("logout", "l-muted");
+  await typeLine("there is no escape — nice try.", "l-gold");
+  text(D.footer, "l-muted");
+}
+
+async function cmdMeow(){ meow(); }
+async function cmdHello(){
+  await typeLine("hey! you typed the friendly word.", "l-violet");
+  text("hello back, human. the cat says nothing, as always.", "l-muted");
+}
+/* ============ CONTACT WIZARD (state machine inside the terminal) ============ */
+const WSTEPS = ["NAME", "EMAIL", "MESSAGE"];
+
+function cmdContact(){
+  if (state.wizard){
+    return text("wizard already running — fill it in above, or press ESC to abort.", "l-muted");
+  }
+  state.wizard = { step: 0, data: {} };
+  text("LET'S BUILD SOMETHING", "l-violet");
+  text(D.contactSub, "l-muted");
+  wizardStep();
+}
+
+function wizardStep(){
+  const w = state.wizard;
+  w.confirming = false;
+  const f = WSTEPS[w.step];
+  promptEl.textContent = "> " + f + ":";
+  const chips = WSTEPS.map((s, i) =>
+    '<span class="cmdlink" data-wstep="' + i + '" tabindex="0" role="button"' +
+    (i === w.step ? ' style="color:var(--gold)"' : "") + ">[" + s + "]</span>"
+  ).join("&nbsp; ");
+  line('<span class="l-muted">' + chips + "</span>");
+  line('<span class="l-muted">type your ' + f.toLowerCase() + " and press Enter (ESC cancels):</span>");
+  input.focus({ preventScroll: true });
+}
+
+function wizardSubmit(v){
+  const w = state.wizard;
+  const val = v.trim();
+  const f = WSTEPS[w.step];
+  if (!val){
+    return text("empty " + f.toLowerCase() + " — the terminal waits, patiently.", "l-gold");
+  }
+  if (f === "EMAIL" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)){
+    return text("that email looks suspicious. try again (name@domain.tld).", "l-gold");
+  }
+  w.data[f.toLowerCase()] = val;
+  w.step++;
+  if (w.step < WSTEPS.length){
+    wizardStep();
+  } else {
+    wizardConfirm();
+  }
+}
+
+function wizardConfirm(){
+  const w = state.wizard;
+  text("", "");
+  text("--- TRANSMISSION PREVIEW ---", "l-muted");
+  text("NAME:    " + w.data.name);
+  text("EMAIL:   " + w.data.email);
+  text("MESSAGE: " + w.data.message);
+  promptEl.textContent = "> SEND? [Y/n]:";
+  line('<span class="l-muted">press Enter or Y to send, n to abort.</span>');
+  w.confirming = true;
+}
+
+async function wizardFinish(){
+  const w = state.wizard;
+  state.wizard = null;
+  promptEl.textContent = SHELL_PROMPT;
+  await typeLine("[ ok ] message queued — this is a mockup, no backend", "l-green");
+  text("...but if it were real, I'd reply within 24h. promise.", "l-muted");
+  toast("message sent (hypothetically)");
+}
+
+function cancelWizard(){
+  if (!state.wizard) return;
+  state.wizard = null;
+  promptEl.textContent = SHELL_PROMPT;
+  text("[cancelled] wizard aborted — type 'contact' to retry.", "l-muted");
+  input.focus({ preventScroll: true });
+}
+/* ============ INPUT: submit, history, tab-completion ============ */
+function syncMirror(){ mirror.textContent = input.value; }
+
+function onSubmit(){
+  const v = input.value;
+  if (state.wizard){
+    input.value = "";
+    syncMirror();
+    if (state.wizard.confirming){
+      const ans = v.trim().toLowerCase();
+      if (ans === "" || ans === "y" || ans === "yes"){ enqueue(wizardFinish); }
+      else { cancelWizard(); }
+      return;
+    }
+    wizardSubmit(v);
+    return;
+  }
+  if (!v.trim()) return;
+  if (busy) state.skip = true; /* Enter while typing = finish current output instantly, then run this */
+  input.value = "";
+  syncMirror();
+  run(v);
+}
+
+function complete(){
+  const v = input.value;
+  const parts = v.split(/\s+/);
+  const last = (parts[parts.length - 1] || "").toLowerCase();
+  let pool;
+  if (parts[0] === "open"){
+    pool = ["1","2","3","4"].concat(D.projects.map(p => p.id), D.games.map(g => g.id));
+  } else {
+    pool = Object.keys(CMDS).concat(Object.keys(ALIASES)).sort();
+  }
+  const matches = pool.filter(p => p.startsWith(last));
+  if (!matches.length) return;
+  if (matches.length === 1){
+    parts[parts.length - 1] = matches[0];
+  } else {
+    let common = matches[0];
+    for (const m of matches){
+      while (!m.startsWith(common)) common = common.slice(0, -1);
+    }
+    if (common.length > last.length) parts[parts.length - 1] = common;
+    else line('<span class="l-muted">' + matches.map(esc).join("&nbsp; ") + "</span>");
+  }
+  input.value = parts.join(" ");
+  syncMirror();
+}
+
+input.addEventListener("input", syncMirror);
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter"){ e.preventDefault(); onSubmit(); return; }
+  if (e.key === "Tab"){ e.preventDefault(); if (!state.wizard) complete(); return; }
+  if (e.key === "Escape"){
+    e.preventDefault();
+    if (state.wizard) cancelWizard();
+    return;
+  }
+  if (e.key === "ArrowUp"){
+    e.preventDefault();
+    if (!state.history.length) return;
+    state.hIdx = Math.max(0, state.hIdx - 1);
+    input.value = state.history[state.hIdx] || "";
+    syncMirror();
+    return;
+  }
+  if (e.key === "ArrowDown"){
+    e.preventDefault();
+    state.hIdx = Math.min(state.history.length, state.hIdx + 1);
+    input.value = state.history[state.hIdx] || "";
+    syncMirror();
+  }
+});
+
+/* keep focus in the shell — it's a terminal, not a webpage */
+document.addEventListener("click", e => {
+  if (!e.target.closest("button, a, input, [data-cmd], [data-wstep]")){
+    input.focus({ preventScroll: true });
+  }
+});
+/* ============ EASTER EGGS + BOOT ============ */
+function meow(){
+  state.meows++;
+  toast("meow!");
+  line('<span class="l-muted">the cat blinks at you, unconvinced. (meows logged: ' + state.meows + ")</span>");
+}
+
+function heartClick(){
+  state.hp++;
+  toast("HP +1");
+  line('<span class="l-muted">a tiny heart pulses in the banner. HP +1 (current: ' + state.hp + ")</span>");
+}
+
+/* konami code */
+const KONAMI = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+let kIdx = 0;
+document.addEventListener("keydown", e => {
+  if (e.key === KONAMI[kIdx]){
+    kIdx++;
+    if (kIdx === KONAMI.length){ kIdx = 0; openKonami(); }
+  } else {
+    kIdx = (e.key === KONAMI[0]) ? 1 : 0;
+  }
+  if (e.key === "Escape" && !$("#konami").hidden) closeKonami();
+});
+
+function openKonami(){
+  const stats = $("#kstats");
+  stats.innerHTML =
+    '<div class="krow">&gt; shell: <b>gianluigi@portfolio</b> (root, allegedly)</div>' +
+    '<div class="krow">&gt; uptime: <b>' + (7 + Math.floor(Math.random() * 300)) + ' days of jam fuel</b></div>' +
+    '<div class="krow">&gt; meows detected: <b>' + state.meows + "</b></div>" +
+    '<div class="krow">&gt; hp restored: <b>' + state.hp + "</b></div>" +
+    '<div class="krow">&gt; coffee reserves: <b style="color:var(--gold)">critical</b></div>' +
+    '<div class="krow">&gt; games shipped: <b>more than you know</b></div>';
+  $("#konami").hidden = false;
+  $("#kclose").focus();
+}
+function closeKonami(){
+  $("#konami").hidden = true;
+  input.focus({ preventScroll: true });
+}
+$("#konami").addEventListener("click", closeKonami);
+$("#kclose").addEventListener("click", e => { e.stopPropagation(); closeKonami(); });
+
+/* boot sequence — short, skippable, instant under prefers-reduced-motion */
+async function boot(){
+  await typeLine("> BOOTING PORTFOLIO...", "l-muted");
+  await typeLine("[ ok ] shell ready", "l-green");
+  await typeLine("[ ok ] mounting /projects /games", "l-green");
+  line(bannerHTML());
+  await typeLine("Type 'help' to begin — or click a suggestion.", "l-violet");
+}
+
+enqueue(boot);
+input.focus({ preventScroll: true });
+</script>
+</body>
+</html>
